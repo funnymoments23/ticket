@@ -1,9 +1,9 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import { createErrorHandler, notFound } from './middleware/error.js';
+import { identityRouter } from './modules/identity/identity.routes.js';
 
-// `configure` cho phép gắn thêm route vào /api; các module sẽ dùng nó,
-// và kiểm thử dùng nó để dựng route giả.
+// `configure` cho phép kiểm thử gắn thêm route giả vào /api.
 export function createApp({ configure, logError } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -14,6 +14,7 @@ export function createApp({ configure, logError } = {}) {
   api.get('/health', (req, res) => {
     res.json({ status: 'ok' });
   });
+  api.use('/auth', identityRouter);
   configure?.(api);
 
   app.use('/api', api);

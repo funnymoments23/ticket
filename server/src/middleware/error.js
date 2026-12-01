@@ -9,7 +9,7 @@ export function createErrorHandler({ logError = console.error } = {}) {
   // oxlint-disable-next-line no-unused-vars
   return function errorHandler(err, req, res, next) {
     if (err instanceof AppError) {
-      return sendError(res, err.status, err.code, err.message);
+      return sendError(res, err.status, err.code, err.message, err.details);
     }
 
     if (err?.type === 'entity.parse.failed') {
@@ -21,6 +21,6 @@ export function createErrorHandler({ logError = console.error } = {}) {
   };
 }
 
-function sendError(res, status, code, message) {
-  res.status(status).json({ error: { code, message } });
+function sendError(res, status, code, message, details) {
+  res.status(status).json({ error: { code, message, ...(details && { details }) } });
 }

@@ -29,7 +29,7 @@ Một thành viên khác đăng ký merchant sandbox ngay ngày 02/12. Người 
 - **Phụ thuộc:** không. Phải xong trước T13.
 - **File:** `SPEC.md`, `.env.example`
 
-### - [ ] T4: Đăng ký, đăng nhập, phân quyền — M
+### - [x] T4: Đăng ký, đăng nhập, phân quyền — M
 Bốn endpoint `/auth/*`, cookie JWT `httpOnly`, middleware `requireAuth` và `requireRole`.
 - **Đạt khi:** đăng ký được người mua và nhà tổ chức; không tự đăng ký được admin; sai mật khẩu trả `401`; route cần vai trò trả `403` khi sai vai trò.
 - **Kiểm tra:** `cd server && npm test -- auth`

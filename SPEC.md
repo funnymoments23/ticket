@@ -199,7 +199,7 @@ Tiền tố `/api`. Dữ liệu JSON. Lỗi có dạng `{ "error": { "code": "SO
 |---|---|---|
 | `POST /auth/register` | Khách | Đăng ký người mua hoặc nhà tổ chức |
 | `POST /auth/login` | Khách | Đăng nhập, đặt cookie |
-| `POST /auth/logout` | Đã đăng nhập | Xoá cookie |
+| `POST /auth/logout` | Khách | Xoá cookie; không cần đăng nhập để đăng xuất khi phiên đã hết hạn vẫn thành công |
 | `GET /auth/me` | Đã đăng nhập | Thông tin tài khoản hiện tại |
 | `GET /events` | Khách | Danh sách sự kiện đã duyệt; lọc `q`, `from`, `to`; phân trang |
 | `GET /events/:id` | Khách | Chi tiết kèm hạng vé và số còn lại |
@@ -226,7 +226,9 @@ Tiền tố `/api`. Dữ liệu JSON. Lỗi có dạng `{ "error": { "code": "SO
 | `GET /payments/vnpay/ipn` | VNPay | Xác nhận từ server VNPay |
 | `GET /tickets` | Người mua | Vé của tôi |
 
-Mã lỗi chính: `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 SOLD_OUT`, `409 HOLD_EXISTS`, `409 INVALID_STATE`, `410 ORDER_EXPIRED`, `422 VALIDATION_ERROR`.
+Lỗi `422 VALIDATION_ERROR` kèm thêm `details`: một mảng `{ "field": "email", "message": "..." }` để giao diện báo lỗi tại từng ô nhập.
+
+Mã lỗi chính: `401 UNAUTHENTICATED`, `401 INVALID_CREDENTIALS`, `409 EMAIL_TAKEN`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 SOLD_OUT`, `409 HOLD_EXISTS`, `409 INVALID_STATE`, `410 ORDER_EXPIRED`, `422 VALIDATION_ERROR`.
 
 ## 8. Lệnh
 
