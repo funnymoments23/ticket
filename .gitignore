@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+*.log
+server/uploads
+.DS_Store
+.vscode
+.idea
+
+# Cấu hình skill của công cụ AI, không thuộc mã nguồn dự án
+.agents
+.claude
+skills-lock.json
+server/src/generated

@@ -1,0 +1,182 @@
+// Mô hình dữ liệu theo mục 5 của SPEC.md.
+// Các ràng buộc CHECK không khai báo được ở đây nên nằm trong file migration SQL.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  BUYER
+  ORGANIZER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  LATE_PAYMENT
+}
+
+enum PaymentStatus {
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id               Int      @id @default(autoincrement())
+  email            String   @unique
+  passwordHash     String   @map("password_hash")
+  fullName         String   @map("full_name")
+  role             Role
+  organizationName String?  @map("organization_name")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  events           Event[]  @relation("EventOrganizer")
+  reviewedEvents   Event[]  @relation("EventReviewer")
+  orders           Order[]
+  checkedInTickets Ticket[]
+
+  @@map("users")
+}
+
+model Event {
+  id           Int         @id @default(autoincrement())
+  organizerId  Int         @map("organizer_id")
+  title        String
+  description  String
+  venue        String
+  bannerUrl    String?     @map("banner_url")
+  startAt      DateTime    @map("start_at") @db.Timestamptz(3)
+  endAt        DateTime    @map("end_at") @db.Timestamptz(3)
+  status       EventStatus @default(DRAFT)
+  rejectReason String?     @map("reject_reason")
+  reviewedById Int?        @map("reviewed_by")
+  reviewedAt   DateTime?   @map("reviewed_at") @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organizer   User         @relation("EventOrganizer", fields: [organizerId], references: [id])
+  reviewedBy  User?        @relation("EventReviewer", fields: [reviewedById], references: [id])
+  ticketTypes TicketType[]
+  orders      Order[]
+  tickets     Ticket[]
+
+  @@index([organizerId])
+  @@index([status, startAt])
+  @@map("events")
+}
+
+model TicketType {
+  id            Int       @id @default(autoincrement())
+  eventId       Int       @map("event_id")
+  name          String
+  price         Int
+  quantityTotal Int       @map("quantity_total")
+  // Chỉ service của module orders được sửa cột này (xem mục 10 của spec).
+  available     Int
+  saleStartAt   DateTime? @map("sale_start_at") @db.Timestamptz(3)
+  saleEndAt     DateTime? @map("sale_end_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  tickets    Ticket[]
+
+  @@index([eventId])
+  @@map("ticket_types")
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  code        String      @unique
+  userId      Int         @map("user_id")
+  eventId     Int         @map("event_id")
+  status      OrderStatus @default(PENDING)
+  totalAmount Int         @map("total_amount")
+  expiresAt   DateTime    @map("expires_at") @db.Timestamptz(3)
+  paidAt      DateTime?   @map("paid_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User        @relation(fields: [userId], references: [id])
+  event    Event       @relation(fields: [eventId], references: [id])
+  items    OrderItem[]
+  payments Payment[]
+  tickets  Ticket[]
+
+  // Mỗi người chỉ có một đơn đang giữ chỗ cho mỗi sự kiện.
+  @@unique([userId, eventId], map: "orders_one_pending_per_user_event", where: raw("status = 'PENDING'"))
+  @@index([userId])
+  @@index([eventId, status])
+  @@index([status, expiresAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           Int      @id @default(autoincrement())
+  orderId      Int      @map("order_id")
+  ticketTypeId Int      @map("ticket_type_id")
+  quantity     Int
+  unitPrice    Int      @map("unit_price")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id])
+
+  @@unique([orderId, ticketTypeId])
+  @@map("order_items")
+}
+
+model Payment {
+  id            Int           @id @default(autoincrement())
+  orderId       Int           @map("order_id")
+  provider      String
+  amount        Int
+  status        PaymentStatus
+  providerTxnNo String?       @unique @map("provider_txn_no")
+  responseCode  String        @map("response_code")
+  rawPayload    Json          @map("raw_payload")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Ticket {
+  id            Int       @id @default(autoincrement())
+  code          String    @unique
+  orderId       Int       @map("order_id")
+  ticketTypeId  Int       @map("ticket_type_id")
+  eventId       Int       @map("event_id")
+  checkedInAt   DateTime? @map("checked_in_at") @db.Timestamptz(3)
+  checkedInById Int?      @map("checked_in_by")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order       Order      @relation(fields: [orderId], references: [id])
+  ticketType  TicketType @relation(fields: [ticketTypeId], references: [id])
+  event       Event      @relation(fields: [eventId], references: [id])
+  checkedInBy User?      @relation(fields: [checkedInById], references: [id])
+
+  @@index([orderId])
+  @@index([eventId])
+  @@map("tickets")
+}

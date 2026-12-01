@@ -1,0 +1,32 @@
+{
+  "name": "ticket-server",
+  "version": "1.0.0",
+  "description": "API dat ve su kien",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "lint": "oxlint",
+    "seed": "node --env-file-if-exists=.env prisma/seed.js",
+    "migrate": "prisma migrate dev",
+    "generate": "prisma generate",
+    "postinstall": "prisma generate"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "prisma": "7.10.1"
+  },
+  "devDependencies": {
+    "oxlint": "^1.96.0",
+    "pg": "^8.23.1",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
