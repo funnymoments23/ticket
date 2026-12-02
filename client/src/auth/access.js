@@ -7,6 +7,7 @@ export const paths = {
   login: '/dang-nhap',
   register: '/dang-ky',
   myOrders: '/don-hang',
+  order: (id) => `/don-hang/${id}`,
   myTickets: '/ve-cua-toi',
   organizerEvents: '/nha-to-chuc/su-kien',
   organizerEventNew: '/nha-to-chuc/su-kien/tao',

@@ -95,7 +95,7 @@ Tác vụ nền 30 giây một lần chuyển đơn `PENDING` quá hạn sang `E
 - **Phụ thuộc:** T10.
 - **File:** `server/src/jobs/expire-orders.js`, `server/tests/expire.test.js`
 
-### - [ ] T12: Giao diện đặt vé và đơn của tôi — M
+### - [x] T12: Giao diện đặt vé và đơn của tôi — M
 Chọn số lượng theo hạng vé, trang đơn có đồng hồ đếm ngược, nút huỷ, danh sách đơn của tôi.
 - **Đạt khi:** đặt được vé từ trang chi tiết; đồng hồ đếm đúng theo `expires_at`; hết vé thì hiện thông báo rõ ràng thay vì lỗi chung.
 - **Kiểm tra:** thủ công.

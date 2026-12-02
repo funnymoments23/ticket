@@ -9,7 +9,9 @@ import Home from './pages/Home.jsx'
 import EventForm from './pages/organizer/EventForm.jsx'
 import EventList from './pages/organizer/EventList.jsx'
 import Login from './pages/Login.jsx'
+import MyOrders from './pages/MyOrders.jsx'
 import NotFound from './pages/NotFound.jsx'
+import OrderDetail from './pages/OrderDetail.jsx'
 import Register from './pages/Register.jsx'
 
 export default function App() {
@@ -22,7 +24,8 @@ export default function App() {
         <Route path={paths.register} element={<Register />} />
 
         <Route element={<RequireRole roles={['BUYER']} />}>
-          <Route path={paths.myOrders} element={<ComingSoon title="Đơn của tôi" />} />
+          <Route path={paths.myOrders} element={<MyOrders />} />
+          <Route path={paths.order(':id')} element={<OrderDetail />} />
           <Route path={paths.myTickets} element={<ComingSoon title="Vé của tôi" />} />
         </Route>
 
