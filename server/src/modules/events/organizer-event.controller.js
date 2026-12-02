@@ -3,6 +3,7 @@ import { parseInput } from '../../validation.js';
 import { receiveBanner } from './banner.js';
 import { createEventSchema, updateEventSchema } from './event.schemas.js';
 import * as eventService from './event.service.js';
+import * as reviewService from './review.service.js';
 
 function eventId(req) {
   return positiveIntParam(req.params.id, 'sự kiện');
@@ -24,6 +25,10 @@ export async function get(req, res) {
 export async function update(req, res) {
   const changes = parseInput(updateEventSchema, req.body);
   res.json({ event: await eventService.updateOwnEvent(req.user.id, eventId(req), changes) });
+}
+
+export async function submit(req, res) {
+  res.json({ event: await reviewService.submitOwnEvent(req.user.id, eventId(req)) });
 }
 
 export async function uploadBanner(req, res) {

@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, DatePicker, Flex, Form, Image, Input, Result, Space, Tag, Typography, Upload } from 'antd'
+import { Alert, App, Button, Card, DatePicker, Flex, Form, Image, Input, Popconfirm, Result, Space, Tag, Typography, Upload } from 'antd'
 import dayjs from 'dayjs'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   createOrganizerEvent,
   getOrganizerEvent,
   organizerEventKeys,
+  submitOrganizerEvent,
   updateOrganizerEvent,
   uploadEventBanner,
 } from '../../api/organizer-events.js'
 import { paths } from '../../auth/access.js'
 import PageSpin from '../../components/PageSpin.jsx'
-import { canEditBanner, editableFields, eventStatus } from '../../events/status.js'
+import { canEditBanner, canSubmit, editableFields, eventStatus, submitBlocker } from '../../events/status.js'
 import { DATE_TIME_FORMAT } from '../../utils/datetime.js'
 import { applyServerErrors } from '../../utils/form-errors.js'
 import TicketTypeEditor from './TicketTypeEditor.jsx'
@@ -70,6 +71,8 @@ function EventForm({ id }) {
   const { message } = App.useApp()
   const [form] = Form.useForm()
   const [formError, setFormError] = useState(null)
+  // Có thay đổi chưa lưu: chặn gửi duyệt để admin không duyệt nhầm bản cũ.
+  const [dirty, setDirty] = useState(false)
 
   const { data: event, isPending, error: loadError } = useQuery({
     queryKey: organizerEventKeys.detail(id),
@@ -92,6 +95,7 @@ function EventForm({ id }) {
     onMutate: () => setFormError(null),
     onSuccess: (saved) => {
       remember(saved)
+      setDirty(false)
       if (isNew) {
         message.success('Đã tạo sự kiện nháp. Bạn có thể thêm ảnh bìa ngay bên dưới.')
         navigate(paths.organizerEvent(saved.id), { replace: true })
@@ -102,6 +106,15 @@ function EventForm({ id }) {
     onError: (error) => {
       if (!applyServerErrors(form, withTimeErrors(error))) setFormError(error.message)
     },
+  })
+
+  const submit = useMutation({
+    mutationFn: () => submitOrganizerEvent(id),
+    onSuccess: (saved) => {
+      remember(saved)
+      message.success('Đã gửi duyệt. Bạn sẽ thấy kết quả ngay trên trang này.')
+    },
+    onError: (error) => message.error(error.message),
   })
 
   const banner = useMutation({
@@ -142,6 +155,11 @@ function EventForm({ id }) {
     )
   }
 
+  const submitBlockedBy =
+    event && canSubmit(event.status)
+      ? (dirty ? 'Bạn có thay đổi chưa lưu. Hãy lưu trước khi gửi duyệt.' : submitBlocker(event))
+      : null
+
   const note = event && statusNotes[event.status]
   const locked = (field) => !allowed.includes(field)
   const nothingEditable = allowed.length === 0
@@ -176,6 +194,7 @@ function EventForm({ id }) {
           requiredMark={false}
           initialValues={event ? toFormValues(event) : undefined}
           onFinish={save.mutate}
+          onValuesChange={() => setDirty(true)}
           disabled={save.isPending}
         >
           <Form.Item
@@ -264,6 +283,32 @@ function EventForm({ id }) {
                 <Typography.Text type="secondary">JPG, PNG hoặc WebP, tối đa 2MB.</Typography.Text>
               </>
             )}
+          </Flex>
+        </Card>
+      )}
+
+      {event && canSubmit(event.status) && (
+        <Card title="Gửi duyệt">
+          <Flex vertical gap="middle" align="start">
+            <Typography.Text>
+              Sau khi được quản trị viên duyệt, sự kiện sẽ hiện công khai và bắt đầu bán vé. Trong lúc chờ duyệt bạn
+              không sửa được sự kiện; sau khi duyệt chỉ còn sửa được mô tả, ảnh bìa và tăng số lượng vé.
+            </Typography.Text>
+
+            {submitBlockedBy && <Alert type="warning" showIcon title={submitBlockedBy} />}
+
+            <Popconfirm
+              title="Gửi sự kiện này đi duyệt?"
+              description="Bạn sẽ không sửa được cho tới khi có kết quả."
+              okText="Gửi duyệt"
+              cancelText="Chưa"
+              disabled={Boolean(submitBlockedBy)}
+              onConfirm={() => submit.mutate()}
+            >
+              <Button type="primary" disabled={Boolean(submitBlockedBy)} loading={submit.isPending}>
+                {event.status === 'REJECTED' ? 'Gửi duyệt lại' : 'Gửi duyệt'}
+              </Button>
+            </Popconfirm>
           </Flex>
         </Card>
       )}

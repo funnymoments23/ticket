@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import { paths } from './auth/access.js'
 import AppLayout from './components/AppLayout.jsx'
 import RequireRole from './components/RequireRole.jsx'
+import ReviewQueue from './pages/admin/ReviewQueue.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import Home from './pages/Home.jsx'
 import EventForm from './pages/organizer/EventForm.jsx'
@@ -30,7 +31,7 @@ export default function App() {
         </Route>
 
         <Route element={<RequireRole roles={['ADMIN']} />}>
-          <Route path={paths.adminReview} element={<ComingSoon title="Duyệt sự kiện" />} />
+          <Route path={paths.adminReview} element={<ReviewQueue />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

@@ -25,6 +25,11 @@ export async function updateOrganizerEvent(id, changes) {
   return event
 }
 
+export async function submitOrganizerEvent(id) {
+  const { event } = await api(`/organizer/events/${id}/submit`, { method: 'POST' })
+  return event
+}
+
 export async function uploadEventBanner(id, file) {
   const form = new FormData()
   form.append('banner', file)

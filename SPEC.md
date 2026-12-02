@@ -144,7 +144,10 @@ Chỉ mục unique một phần trên (`user_id`, `event_id`) với điều ki�
 
 `DRAFT` → (nhà tổ chức gửi duyệt) → `PENDING_REVIEW` → (admin) → `APPROVED` hoặc `REJECTED`.
 
-- Gửi duyệt cần ít nhất một hạng vé và `start_at` ở tương lai.
+- Gửi duyệt cần ít nhất một hạng vé và `start_at` ở tương lai; thiếu thì trả `409 INVALID_STATE`. Gửi duyệt xoá lý do từ chối cũ.
+- Admin chỉ duyệt hoặc từ chối được sự kiện đang `PENDING_REVIEW`; trạng thái khác trả `409 INVALID_STATE`. Từ chối bắt buộc kèm lý do (tối đa 500 ký tự). Sự kiện đã qua thời gian bắt đầu thì không duyệt được, chỉ từ chối được.
+- Duyệt và từ chối cùng lúc thì chỉ yêu cầu đến trước thành công.
+- Admin không xem được bản nháp: danh sách của admin chỉ lọc theo `PENDING_REVIEW`, `APPROVED`, `REJECTED`.
 - Sự kiện `REJECTED` sửa được và gửi duyệt lại.
 - Chỉ sự kiện `APPROVED` mới hiện công khai và mới đặt vé được.
 - Quyền sửa theo trạng thái: `DRAFT` và `REJECTED` sửa được mọi trường; `PENDING_REVIEW` khoá hoàn toàn, kể cả ảnh bìa; `APPROVED` chỉ sửa được mô tả và ảnh bìa. Sửa trường bị khoá trả `409 INVALID_STATE`.
@@ -232,7 +235,7 @@ Tiền tố `/api`. Dữ liệu JSON. Lỗi có dạng `{ "error": { "code": "SO
 | `GET /organizer/events/:id/orders` | Nhà tổ chức | Đơn của sự kiện |
 | `GET /organizer/events/:id/stats` | Nhà tổ chức | Vé đã bán, doanh thu, số đã check-in theo từng hạng vé |
 | `POST /organizer/events/:id/check-in` | Nhà tổ chức | Check-in theo mã vé |
-| `GET /admin/events` | Admin | Lọc theo trạng thái, mặc định chờ duyệt |
+| `GET /admin/events` | Admin | Lọc bằng `?status=`, mặc định chờ duyệt; trả kèm nhà tổ chức và hạng vé |
 | `POST /admin/events/:id/approve` | Admin | Duyệt |
 | `POST /admin/events/:id/reject` | Admin | Từ chối kèm lý do |
 | `POST /orders` | Người mua | Tạo đơn và giữ vé |

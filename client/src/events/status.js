@@ -25,6 +25,18 @@ export function canEditBanner(status) {
   return status !== 'PENDING_REVIEW'
 }
 
+// Chỉ bản nháp và sự kiện bị từ chối mới gửi duyệt được.
+export function canSubmit(status) {
+  return status === 'DRAFT' || status === 'REJECTED'
+}
+
+// Lý do sự kiện chưa gửi duyệt được, hoặc null nếu đã sẵn sàng.
+export function submitBlocker(event, now = new Date()) {
+  if (!event.ticketTypes?.length) return 'Sự kiện cần ít nhất một hạng vé trước khi gửi duyệt.'
+  if (new Date(event.startAt) <= now) return 'Thời gian bắt đầu đã qua. Hãy sửa thời gian trước khi gửi duyệt.'
+  return null
+}
+
 // Việc được làm với hạng vé ở từng trạng thái sự kiện.
 // Sau khi duyệt chỉ còn tăng được số lượng vé (giả định 8 của spec).
 const ALL_TICKET_TYPE_FIELDS = ['name', 'price', 'quantityTotal', 'saleStartAt', 'saleEndAt']

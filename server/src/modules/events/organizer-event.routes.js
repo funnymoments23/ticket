@@ -13,4 +13,5 @@ organizerEventRouter.post('/', controller.create);
 organizerEventRouter.get('/:id', controller.get);
 organizerEventRouter.patch('/:id', controller.update);
 organizerEventRouter.post('/:id/banner', controller.uploadBanner);
+organizerEventRouter.post('/:id/submit', controller.submit);
 organizerEventRouter.post('/:id/ticket-types', ticketTypeController.create);

@@ -57,7 +57,7 @@ Ba endpoint hạng vé và phần hạng vé trong form sự kiện. Áp dụng 
 - **Phụ thuộc:** T6.
 - **File:** `server/src/modules/events/ticket-type.*`, `client/src/pages/organizer/TicketTypeEditor.jsx`, `server/tests/ticket-types.test.js`
 
-### - [ ] T8: Gửi duyệt và admin duyệt sự kiện — M
+### - [x] T8: Gửi duyệt và admin duyệt sự kiện — M
 `POST .../submit`, ba endpoint `/admin/events*`, màn hình duyệt của admin.
 - **Đạt khi:** gửi duyệt thiếu hạng vé bị từ chối; admin duyệt hoặc từ chối kèm lý do; sự kiện bị từ chối sửa và gửi lại được.
 - **Kiểm tra:** `cd server && npm test -- review`

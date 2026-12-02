@@ -1,6 +1,7 @@
 import { prisma } from '../../db.js';
 import { AppError } from '../../errors/app-error.js';
 import { initialAvailability, resizeTicketType } from '../orders/inventory.js';
+import { lockOwnEvent } from './event-lock.js';
 
 const MAX_TICKET_TYPES_PER_EVENT = 20;
 
@@ -27,18 +28,6 @@ function invalid(field, message) {
 
 function invalidState(message) {
   return new AppError(409, 'INVALID_STATE', message);
-}
-
-// Khoá dòng sự kiện đến hết transaction. Việc gửi duyệt hay duyệt sự kiện cũng ghi vào
-// dòng này nên phải chờ, nhờ vậy trạng thái đọc được ở đây không đổi giữa chừng.
-// Sự kiện của nhà tổ chức khác được coi như không tồn tại.
-async function lockOwnEvent(tx, organizerId, eventId) {
-  const rows = await tx.$queryRaw`
-    SELECT id, status FROM events
-     WHERE id = ${eventId} AND organizer_id = ${organizerId}
-       FOR UPDATE`;
-  if (rows.length === 0) throw notFound('sự kiện');
-  return rows[0];
 }
 
 function assertSaleWindow({ saleStartAt, saleEndAt }) {

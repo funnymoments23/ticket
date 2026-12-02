@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canEditBanner, editableFields, eventStatus, ticketTypeRules } from './status.js'
+import { canEditBanner, canSubmit, editableFields, eventStatus, submitBlocker, ticketTypeRules } from './status.js'
 
 describe('eventStatus', () => {
   it.each(['DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED'])('có nhãn tiếng Việt cho %s', (status) => {
@@ -39,6 +39,33 @@ describe('canEditBanner', () => {
     expect(canEditBanner('REJECTED')).toBe(true)
     expect(canEditBanner('APPROVED')).toBe(true)
     expect(canEditBanner('PENDING_REVIEW')).toBe(false)
+  })
+})
+
+describe('canSubmit', () => {
+  it('chỉ bản nháp và sự kiện bị từ chối gửi duyệt được', () => {
+    expect(canSubmit('DRAFT')).toBe(true)
+    expect(canSubmit('REJECTED')).toBe(true)
+    expect(canSubmit('PENDING_REVIEW')).toBe(false)
+    expect(canSubmit('APPROVED')).toBe(false)
+  })
+})
+
+describe('submitBlocker', () => {
+  const now = new Date('2026-12-01T00:00:00Z')
+  const ready = { startAt: '2026-12-24T12:00:00Z', ticketTypes: [{ id: 1 }] }
+
+  it('sẵn sàng thì không có gì chặn', () => {
+    expect(submitBlocker(ready, now)).toBeNull()
+  })
+
+  it('chưa có hạng vé thì bị chặn', () => {
+    expect(submitBlocker({ ...ready, ticketTypes: [] }, now)).toMatch(/hạng vé/)
+    expect(submitBlocker({ ...ready, ticketTypes: undefined }, now)).toMatch(/hạng vé/)
+  })
+
+  it('đã qua thời gian bắt đầu thì bị chặn', () => {
+    expect(submitBlocker({ ...ready, startAt: '2026-11-30T00:00:00Z' }, now)).toMatch(/Thời gian bắt đầu/)
   })
 })
 
