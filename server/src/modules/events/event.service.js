@@ -1,6 +1,7 @@
 import { prisma } from '../../db.js';
 import { AppError } from '../../errors/app-error.js';
 import { deleteBanner, saveBanner } from './banner.js';
+import { toTicketType } from './ticket-type.service.js';
 
 // Những trường nhà tổ chức được sửa ở từng trạng thái (giả định 8 của spec).
 // Đang chờ duyệt thì khoá hoàn toàn để admin duyệt đúng thứ mình đã đọc.
@@ -26,6 +27,8 @@ export function toOrganizerEvent(event) {
     rejectReason: event.rejectReason,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt,
+    // Chỉ có khi truy vấn tải kèm hạng vé (trang chi tiết); danh sách thì không cần.
+    ...(event.ticketTypes && { ticketTypes: event.ticketTypes.map(toTicketType) }),
   };
 }
 
@@ -49,7 +52,10 @@ function assertSchedule({ startAt, endAt }, { startChanged }) {
 // Sự kiện của nhà tổ chức khác được coi như không tồn tại (404 thay vì 403),
 // để không ai dò được mã sự kiện nào đang có.
 async function findOwnEvent(organizerId, eventId) {
-  const event = await prisma.event.findFirst({ where: { id: eventId, organizerId } });
+  const event = await prisma.event.findFirst({
+    where: { id: eventId, organizerId },
+    include: { ticketTypes: { orderBy: { id: 'asc' } } },
+  });
   if (!event) throw notFound();
   return event;
 }
@@ -68,7 +74,10 @@ export async function getOwnEvent(organizerId, eventId) {
 
 export async function createEvent(organizerId, input) {
   assertSchedule(input, { startChanged: true });
-  const event = await prisma.event.create({ data: { ...input, organizerId } });
+  const event = await prisma.event.create({
+    data: { ...input, organizerId },
+    include: { ticketTypes: true },
+  });
   return toOrganizerEvent(event);
 }
 

@@ -24,3 +24,13 @@ export function editableFields(status) {
 export function canEditBanner(status) {
   return status !== 'PENDING_REVIEW'
 }
+
+// Việc được làm với hạng vé ở từng trạng thái sự kiện.
+// Sau khi duyệt chỉ còn tăng được số lượng vé (giả định 8 của spec).
+const ALL_TICKET_TYPE_FIELDS = ['name', 'price', 'quantityTotal', 'saleStartAt', 'saleEndAt']
+
+export function ticketTypeRules(status) {
+  if (status === 'PENDING_REVIEW') return { canAdd: false, canDelete: false, editable: [] }
+  if (status === 'APPROVED') return { canAdd: false, canDelete: false, editable: ['quantityTotal'] }
+  return { canAdd: true, canDelete: true, editable: ALL_TICKET_TYPE_FIELDS }
+}

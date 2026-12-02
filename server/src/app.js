@@ -3,6 +3,7 @@ import express from 'express';
 import { config } from './config.js';
 import { createErrorHandler, notFound } from './middleware/error.js';
 import { organizerEventRouter } from './modules/events/organizer-event.routes.js';
+import { ticketTypeRouter } from './modules/events/ticket-type.routes.js';
 import { identityRouter } from './modules/identity/identity.routes.js';
 
 // `configure` cho phép kiểm thử gắn thêm route giả vào /api.
@@ -30,6 +31,7 @@ export function createApp({ configure, logError } = {}) {
   });
   api.use('/auth', identityRouter);
   api.use('/organizer/events', organizerEventRouter);
+  api.use('/organizer/ticket-types', ticketTypeRouter);
   configure?.(api);
 
   app.use('/api', api);

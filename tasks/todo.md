@@ -50,7 +50,7 @@ Bố cục Ant Design, định tuyến, chặn trang theo vai trò, hàm gọi A
 - **Phụ thuộc:** T5.
 - **File:** `server/src/modules/events/*`, `client/src/pages/organizer/EventList.jsx`, `client/src/pages/organizer/EventForm.jsx`, `server/tests/events.test.js`
 
-### - [ ] T7: Quản lý hạng vé — M
+### - [x] T7: Quản lý hạng vé — M
 Ba endpoint hạng vé và phần hạng vé trong form sự kiện. Áp dụng giả định 8 của spec cho sự kiện đã duyệt.
 - **Đạt khi:** thêm, sửa, xoá hạng vé trên sự kiện nháp; trên sự kiện đã duyệt thì đổi giá hoặc giảm số lượng trả `409 INVALID_STATE`.
 - **Kiểm tra:** `cd server && npm test -- ticket-types`

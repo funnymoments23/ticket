@@ -31,3 +31,17 @@ export async function uploadEventBanner(id, file) {
   const { event } = await api(`/organizer/events/${id}/banner`, { method: 'POST', body: form })
   return event
 }
+
+export async function createTicketType(eventId, input) {
+  const { ticketType } = await api(`/organizer/events/${eventId}/ticket-types`, { method: 'POST', body: input })
+  return ticketType
+}
+
+export async function updateTicketType(id, changes) {
+  const { ticketType } = await api(`/organizer/ticket-types/${id}`, { method: 'PATCH', body: changes })
+  return ticketType
+}
+
+export function deleteTicketType(id) {
+  return api(`/organizer/ticket-types/${id}`, { method: 'DELETE' })
+}

@@ -15,6 +15,7 @@ import PageSpin from '../../components/PageSpin.jsx'
 import { canEditBanner, editableFields, eventStatus } from '../../events/status.js'
 import { DATE_TIME_FORMAT } from '../../utils/datetime.js'
 import { applyServerErrors } from '../../utils/form-errors.js'
+import TicketTypeEditor from './TicketTypeEditor.jsx'
 
 const BANNER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const BANNER_MAX_BYTES = 2 * 1024 * 1024
@@ -234,6 +235,8 @@ function EventForm({ id }) {
           )}
         </Form>
       </Card>
+
+      {event && <TicketTypeEditor event={event} />}
 
       {event && (
         <Card title="Ảnh bìa">

@@ -1,15 +1,11 @@
-import { AppError } from '../../errors/app-error.js';
+import { positiveIntParam } from '../../params.js';
 import { parseInput } from '../../validation.js';
 import { receiveBanner } from './banner.js';
 import { createEventSchema, updateEventSchema } from './event.schemas.js';
 import * as eventService from './event.service.js';
 
-// Mã sự kiện trên đường dẫn phải là số nguyên dương; sai dạng thì coi như không tồn tại.
 function eventId(req) {
-  if (!/^[1-9]\d{0,9}$/.test(req.params.id)) {
-    throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy sự kiện.');
-  }
-  return Number(req.params.id);
+  return positiveIntParam(req.params.id, 'sự kiện');
 }
 
 export async function list(req, res) {

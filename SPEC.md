@@ -151,6 +151,20 @@ Chỉ mục unique một phần trên (`user_id`, `event_id`) với điều ki�
 - Thời gian bắt đầu phải ở tương lai khi tạo hoặc khi đổi.
 - Sự kiện của nhà tổ chức khác trả `404`, như thể không tồn tại.
 
+Hạng vé theo trạng thái sự kiện:
+
+| Trạng thái sự kiện | Thêm | Sửa | Xoá |
+|---|---|---|---|
+| `DRAFT`, `REJECTED` | Được | Mọi trường | Được |
+| `PENDING_REVIEW` | Không | Không | Không |
+| `APPROVED` | Không | Chỉ tăng số lượng | Không |
+
+- Tăng số lượng thì số vé còn lại tăng đúng phần chênh; số vé đã bán hoặc đang được giữ không đổi.
+- Tên hạng vé không trùng nhau trong cùng một sự kiện (không phân biệt hoa thường). Mỗi sự kiện tối đa 20 hạng vé.
+- Giá từ 10.000đ đến 100.000.000đ; số lượng từ 1 đến 100.000.
+- Thời gian mở bán và đóng bán đều không bắt buộc; nếu có cả hai thì đóng bán phải sau mở bán.
+- `GET /organizer/events/:id` trả kèm danh sách hạng vé trong `event.ticketTypes`.
+
 ### 6.2. Giữ vé tạm và chống bán vượt
 
 1. Người mua gửi `POST /api/orders` với danh sách hạng vé và số lượng.
@@ -213,8 +227,8 @@ Tiền tố `/api`. Dữ liệu JSON. Lỗi có dạng `{ "error": { "code": "SO
 | `POST /organizer/events/:id/banner` | Nhà tổ chức | Tải ảnh bìa: form multipart, trường `banner`, JPG/PNG/WebP, tối đa 2MB |
 | `POST /organizer/events/:id/submit` | Nhà tổ chức | Gửi duyệt |
 | `POST /organizer/events/:id/ticket-types` | Nhà tổ chức | Thêm hạng vé |
-| `PATCH /organizer/ticket-types/:id` | Nhà tổ chức | Sửa hạng vé |
-| `DELETE /organizer/ticket-types/:id` | Nhà tổ chức | Xoá hạng vé (chỉ khi sự kiện chưa duyệt) |
+| `PATCH /organizer/ticket-types/:id` | Nhà tổ chức | Sửa hạng vé; trường được sửa tuỳ trạng thái sự kiện (xem mục 6.1) |
+| `DELETE /organizer/ticket-types/:id` | Nhà tổ chức | Xoá hạng vé (chỉ khi sự kiện là bản nháp hoặc bị từ chối) |
 | `GET /organizer/events/:id/orders` | Nhà tổ chức | Đơn của sự kiện |
 | `GET /organizer/events/:id/stats` | Nhà tổ chức | Vé đã bán, doanh thu, số đã check-in theo từng hạng vé |
 | `POST /organizer/events/:id/check-in` | Nhà tổ chức | Check-in theo mã vé |
