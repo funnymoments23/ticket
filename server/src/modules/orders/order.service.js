@@ -71,6 +71,28 @@ async function expireStaleHold(userId, eventId, now) {
   }
 }
 
+// Chuyển mọi đơn giữ chỗ đã quá hạn sang EXPIRED và trả vé về kho. Trả về số đơn vừa hết hạn.
+// Mỗi đơn một transaction riêng: một đơn lỗi không chặn các đơn còn lại, và lần quét sau sẽ thử lại nó.
+// Chạy chồng lên nhau hoặc chạy lại đều an toàn vì closePendingOrder chỉ đổi được đơn còn PENDING.
+export async function expireOverdueOrders(now = new Date(), { onError } = {}) {
+  const overdue = await prisma.order.findMany({
+    where: { status: 'PENDING', expiresAt: { lte: now } },
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  });
+
+  let expired = 0;
+  for (const { id } of overdue) {
+    try {
+      if (await prisma.$transaction((tx) => closePendingOrder(tx, id, 'EXPIRED'), TX_OPTIONS)) expired += 1;
+    } catch (err) {
+      if (!onError) throw err;
+      onError(err);
+    }
+  }
+  return expired;
+}
+
 function assertOnSale(ticketType, event, now) {
   const state = saleState(ticketType, event, now);
   if (state === 'NOT_STARTED') {

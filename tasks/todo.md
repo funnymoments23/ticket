@@ -88,7 +88,7 @@ Ba endpoint hạng vé và phần hạng vé trong form sự kiện. Áp dụng 
 - **Phụ thuộc:** T9.
 - **File:** `server/src/modules/orders/order.service.js`, `order.routes.js`, `order.controller.js`, `server/tests/orders.concurrency.test.js`
 
-### - [ ] T11: Đơn giữ chỗ tự hết hạn — S
+### - [x] T11: Đơn giữ chỗ tự hết hạn — S
 Tác vụ nền 30 giây một lần chuyển đơn `PENDING` quá hạn sang `EXPIRED` và trả vé.
 - **Đạt khi:** đơn quá hạn chuyển `EXPIRED` và `available` tăng lại đúng số lượng; chạy tác vụ hai lần liên tiếp không trả vé hai lần.
 - **Kiểm tra:** `cd server && npm test -- expire`
@@ -126,7 +126,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 ### Mốc thanh toán (15/12)
 - [x] Kiểm thử 50 yêu cầu tranh 10 vé chạy qua
 - [ ] Trả tiền qua sandbox xong thì đơn `PAID` và vé được phát hành (hoặc đã kích hoạt phương án cổng giả)
-- [ ] Đơn không thanh toán tự hết hạn và vé về kho
+- [x] Đơn không thanh toán tự hết hạn và vé về kho
 - [ ] Rà lại tiến độ, quyết định có cắt gì ở tuần 3 không
 
 ---
