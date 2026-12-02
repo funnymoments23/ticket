@@ -7,6 +7,7 @@ import { organizerEventRouter } from './modules/events/organizer-event.routes.js
 import { publicEventRouter } from './modules/events/public-event.routes.js';
 import { ticketTypeRouter } from './modules/events/ticket-type.routes.js';
 import { identityRouter } from './modules/identity/identity.routes.js';
+import { orderRouter } from './modules/orders/order.routes.js';
 
 // `configure` cho phép kiểm thử gắn thêm route giả vào /api.
 export function createApp({ configure, logError } = {}) {
@@ -36,6 +37,7 @@ export function createApp({ configure, logError } = {}) {
   api.use('/organizer/events', organizerEventRouter);
   api.use('/organizer/ticket-types', ticketTypeRouter);
   api.use('/admin/events', adminEventRouter);
+  api.use('/orders', orderRouter);
   configure?.(api);
 
   app.use('/api', api);

@@ -196,6 +196,16 @@ Trang công khai chỉ trả những trường được liệt kê tường minh
 
 Vé được trả về kho trong ba trường hợp: người mua tự huỷ đơn đang giữ, đơn hết hạn, hoặc VNPay báo thanh toán thất bại. Cả ba đều chạy trong transaction có điều kiện `WHERE status = 'PENDING'`, nên không thể trả vé hai lần và không tranh chấp với luồng thanh toán.
 
+Chi tiết của `POST /api/orders`:
+
+- Thân yêu cầu: `{ "eventId": 1, "items": [{ "ticketTypeId": 3, "quantity": 2 }] }`. Mỗi hạng vé chỉ xuất hiện một lần; tổng số vé từ 1 đến 10. Trả `201` kèm `{ order }`.
+- Sự kiện chưa duyệt, hoặc hạng vé không thuộc sự kiện, trả `404 NOT_FOUND`.
+- Hạng vé chưa mở bán hoặc đã đóng bán (`saleState` là `NOT_STARTED` hoặc `ENDED`) trả `409 INVALID_STATE`.
+- Đã có đơn `PENDING` còn hạn cho cùng sự kiện thì trả `409 HOLD_EXISTS`. Đơn `PENDING` đã quá hạn mà tác vụ nền chưa kịp quét được chuyển `EXPIRED` ngay lúc này, nên không chặn đơn mới.
+- Đơn được tạo trước, vé trừ sau, trong cùng một transaction; thiếu vé ở bất kỳ hạng nào thì không còn lại gì (không đơn, không hạng vé nào bị trừ).
+
+`POST /api/orders/:id/cancel` chỉ huỷ được đơn `PENDING`; trạng thái khác trả `409 INVALID_STATE`. Đơn của người khác trả `404`.
+
 Việc quét đơn hết hạn do một tác vụ nền trong server chạy 30 giây một lần.
 
 ### 6.3. Thanh toán VNPay

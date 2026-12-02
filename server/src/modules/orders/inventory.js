@@ -7,6 +7,28 @@ export function initialAvailability(quantityTotal) {
   return quantityTotal;
 }
 
+// Giữ vé: trừ số vé còn lại nếu còn đủ. Trả false khi không đủ vé (hoặc hạng vé không thuộc
+// sự kiện này). Đây là câu lệnh chống bán vượt ở mục 6.2 của spec: việc kiểm tra và việc trừ
+// nằm trong cùng một UPDATE, nên PostgreSQL xếp hàng các yêu cầu tranh cùng một hạng vé.
+export async function takeTickets(tx, { eventId, ticketTypeId, quantity }) {
+  const updated = await tx.$executeRaw`
+    UPDATE ticket_types
+       SET available = available - ${quantity}
+     WHERE id = ${ticketTypeId}
+       AND event_id = ${eventId}
+       AND available >= ${quantity}`;
+  return updated === 1;
+}
+
+// Trả vé về kho. Chỉ được gọi sau khi đã chuyển đơn ra khỏi trạng thái PENDING
+// trong cùng transaction (xem closePendingOrder), để không trả vé hai lần.
+export async function returnTickets(tx, { ticketTypeId, quantity }) {
+  await tx.$executeRaw`
+    UPDATE ticket_types
+       SET available = available + ${quantity}
+     WHERE id = ${ticketTypeId}`;
+}
+
 // Đổi tổng số vé và dịch số vé còn lại đi đúng phần chênh, để số vé đã bán
 // hoặc đang được giữ không thay đổi. Trả false nếu tổng mới nhỏ hơn số vé đã bán.
 export async function resizeTicketType(tx, ticketTypeId, newQuantityTotal) {

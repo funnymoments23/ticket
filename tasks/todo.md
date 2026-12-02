@@ -81,7 +81,7 @@ Ba endpoint hạng vé và phần hạng vé trong form sự kiện. Áp dụng 
 
 ## Tuần 2 (09–15/12): Đặt vé và thanh toán
 
-### - [ ] T10: Giữ vé chống bán vượt — M
+### - [x] T10: Giữ vé chống bán vượt — M
 `POST /orders` theo mục 6.2 của spec và `POST /orders/:id/cancel`. Đây là việc rủi ro nhất của dự án.
 - **Đạt khi:** 50 yêu cầu song song tranh 10 vé cho đúng 10 đơn thành công và `available = 0`; đơn thứ hai của cùng người cho cùng sự kiện trả `409 HOLD_EXISTS`; huỷ đơn trả vé về kho đúng một lần.
 - **Kiểm tra:** `cd server && npm test -- orders`
@@ -124,7 +124,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 - **File:** `client/src/pages/OrderDetail.jsx`, `client/src/pages/PaymentResult.jsx`
 
 ### Mốc thanh toán (15/12)
-- [ ] Kiểm thử 50 yêu cầu tranh 10 vé chạy qua
+- [x] Kiểm thử 50 yêu cầu tranh 10 vé chạy qua
 - [ ] Trả tiền qua sandbox xong thì đơn `PAID` và vé được phát hành (hoặc đã kích hoạt phương án cổng giả)
 - [ ] Đơn không thanh toán tự hết hạn và vé về kho
 - [ ] Rà lại tiến độ, quyết định có cắt gì ở tuần 3 không
