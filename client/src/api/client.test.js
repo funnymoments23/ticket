@@ -35,6 +35,18 @@ describe('api', () => {
     expect(JSON.parse(options.body)).toEqual({ email: 'a@b.c' })
   })
 
+  it('gửi FormData nguyên vẹn và không tự đặt Content-Type', async () => {
+    const fetchMock = mockFetch(200, {})
+    const form = new FormData()
+    form.append('banner', new Blob(['x']), 'a.png')
+
+    await api('/organizer/events/1/banner', { method: 'POST', body: form })
+
+    const [, options] = fetchMock.mock.calls[0]
+    expect(options.body).toBe(form)
+    expect(options.headers).toEqual({})
+  })
+
   it('luôn gửi kèm cookie phiên đăng nhập', async () => {
     const fetchMock = mockFetch(200, {})
 

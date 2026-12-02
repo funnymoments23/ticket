@@ -1,6 +1,8 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import { config } from './config.js';
 import { createErrorHandler, notFound } from './middleware/error.js';
+import { organizerEventRouter } from './modules/events/organizer-event.routes.js';
 import { identityRouter } from './modules/identity/identity.routes.js';
 
 // `configure` cho phép kiểm thử gắn thêm route giả vào /api.
@@ -10,11 +12,24 @@ export function createApp({ configure, logError } = {}) {
   app.use(express.json());
   app.use(cookieParser());
 
+  // Ảnh do người dùng tải lên. `nosniff` buộc trình duyệt tin Content-Type của máy chủ,
+  // không tự đoán nội dung file thành HTML hay script.
+  app.use(
+    '/uploads',
+    express.static(config.uploadDir, {
+      index: false,
+      dotfiles: 'deny',
+      maxAge: '7d',
+      setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+    }),
+  );
+
   const api = express.Router();
   api.get('/health', (req, res) => {
     res.json({ status: 'ok' });
   });
   api.use('/auth', identityRouter);
+  api.use('/organizer/events', organizerEventRouter);
   configure?.(api);
 
   app.use('/api', api);

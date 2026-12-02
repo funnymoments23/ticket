@@ -22,9 +22,12 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-ticket}:${POSTGRES_PASSWORD:-ticket}@db:5432/${POSTGRES_DB:-ticket}
+      UPLOAD_DIR: /app/uploads
       JWT_SECRET: ${JWT_SECRET:-chi-dung-tren-may-ca-nhan}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ticket.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
+    volumes:
+      - uploads:/app/uploads
     ports:
       - "${API_PORT:-3000}:3000"
     depends_on:
@@ -40,3 +43,4 @@ services:
 
 volumes:
   db-data:
+  uploads:

@@ -43,7 +43,7 @@ Bố cục Ant Design, định tuyến, chặn trang theo vai trò, hàm gọi A
 - **Phụ thuộc:** T4.
 - **File:** `client/src/App.jsx`, `client/src/api/client.js`, `client/src/pages/Login.jsx`, `client/src/pages/Register.jsx`, `client/src/components/AppLayout.jsx`
 
-### - [ ] T6: Nhà tổ chức tạo và sửa sự kiện nháp — M
+### - [x] T6: Nhà tổ chức tạo và sửa sự kiện nháp — M
 `GET/POST/PATCH /organizer/events`, tải ảnh bìa, màn hình danh sách và form sự kiện.
 - **Đạt khi:** tạo, sửa, xem lại được sự kiện nháp có ảnh bìa; nhà tổ chức khác không xem hay sửa được.
 - **Kiểm tra:** `cd server && npm test -- events`

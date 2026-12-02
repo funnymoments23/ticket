@@ -147,6 +147,9 @@ Chỉ mục unique một phần trên (`user_id`, `event_id`) với điều ki�
 - Gửi duyệt cần ít nhất một hạng vé và `start_at` ở tương lai.
 - Sự kiện `REJECTED` sửa được và gửi duyệt lại.
 - Chỉ sự kiện `APPROVED` mới hiện công khai và mới đặt vé được.
+- Quyền sửa theo trạng thái: `DRAFT` và `REJECTED` sửa được mọi trường; `PENDING_REVIEW` khoá hoàn toàn, kể cả ảnh bìa; `APPROVED` chỉ sửa được mô tả và ảnh bìa. Sửa trường bị khoá trả `409 INVALID_STATE`.
+- Thời gian bắt đầu phải ở tương lai khi tạo hoặc khi đổi.
+- Sự kiện của nhà tổ chức khác trả `404`, như thể không tồn tại.
 
 ### 6.2. Giữ vé tạm và chống bán vượt
 
@@ -205,8 +208,9 @@ Tiền tố `/api`. Dữ liệu JSON. Lỗi có dạng `{ "error": { "code": "SO
 | `GET /events/:id` | Khách | Chi tiết kèm hạng vé và số còn lại |
 | `GET /organizer/events` | Nhà tổ chức | Sự kiện của tôi, mọi trạng thái |
 | `POST /organizer/events` | Nhà tổ chức | Tạo sự kiện nháp |
-| `PATCH /organizer/events/:id` | Nhà tổ chức | Sửa sự kiện |
-| `POST /organizer/events/:id/banner` | Nhà tổ chức | Tải ảnh bìa |
+| `GET /organizer/events/:id` | Nhà tổ chức | Chi tiết một sự kiện của tôi |
+| `PATCH /organizer/events/:id` | Nhà tổ chức | Sửa sự kiện; trường được sửa tuỳ trạng thái (xem mục 6.1) |
+| `POST /organizer/events/:id/banner` | Nhà tổ chức | Tải ảnh bìa: form multipart, trường `banner`, JPG/PNG/WebP, tối đa 2MB |
 | `POST /organizer/events/:id/submit` | Nhà tổ chức | Gửi duyệt |
 | `POST /organizer/events/:id/ticket-types` | Nhà tổ chức | Thêm hạng vé |
 | `PATCH /organizer/ticket-types/:id` | Nhà tổ chức | Sửa hạng vé |

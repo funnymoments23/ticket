@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { toTestDatabaseUrl } from './tests/helpers/test-db-url.js';
 
@@ -11,7 +13,11 @@ process.env.DATABASE_URL = toTestDatabaseUrl(databaseUrl);
 export default defineConfig({
   test: {
     globalSetup: './tests/helpers/global-setup.js',
-    env: { DATABASE_URL: process.env.DATABASE_URL },
+    env: {
+      DATABASE_URL: process.env.DATABASE_URL,
+      // Ảnh tải lên trong lúc kiểm thử nằm ở thư mục tạm, không lẫn vào ảnh thật.
+      UPLOAD_DIR: path.join(os.tmpdir(), 'ticket-test-uploads'),
+    },
     // Các file kiểm thử dùng chung một cơ sở dữ liệu nên chạy lần lượt.
     fileParallelism: false,
   },

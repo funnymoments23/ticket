@@ -4,6 +4,8 @@ import AppLayout from './components/AppLayout.jsx'
 import RequireRole from './components/RequireRole.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import Home from './pages/Home.jsx'
+import EventForm from './pages/organizer/EventForm.jsx'
+import EventList from './pages/organizer/EventList.jsx'
 import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Register from './pages/Register.jsx'
@@ -22,7 +24,9 @@ export default function App() {
         </Route>
 
         <Route element={<RequireRole roles={['ORGANIZER']} />}>
-          <Route path={paths.organizerEvents} element={<ComingSoon title="Sự kiện của tôi" />} />
+          <Route path={paths.organizerEvents} element={<EventList />} />
+          <Route path={paths.organizerEventNew} element={<EventForm />} />
+          <Route path={paths.organizerEvent(':id')} element={<EventForm />} />
         </Route>
 
         <Route element={<RequireRole roles={['ADMIN']} />}>

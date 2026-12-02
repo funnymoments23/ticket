@@ -8,6 +8,8 @@ export const paths = {
   myOrders: '/don-hang',
   myTickets: '/ve-cua-toi',
   organizerEvents: '/nha-to-chuc/su-kien',
+  organizerEventNew: '/nha-to-chuc/su-kien/tao',
+  organizerEvent: (id) => `/nha-to-chuc/su-kien/${id}`,
   adminReview: '/quan-tri/duyet-su-kien',
 }
 

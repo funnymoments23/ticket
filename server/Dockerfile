@@ -8,6 +8,8 @@ COPY prisma ./prisma
 RUN npm ci --omit=dev
 
 COPY src ./src
+# Thư mục ảnh tải lên phải thuộc về người dùng node thì server mới ghi được.
+RUN mkdir -p uploads && chown node:node uploads
 USER node
 EXPOSE 3000
 

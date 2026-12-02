@@ -10,14 +10,16 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
+  const isFormData = body instanceof FormData
   let response
   try {
     response = await fetch(`/api${path}`, {
       method,
       // Cookie phiên đăng nhập là httpOnly; trình duyệt tự gửi kèm khi cùng origin.
       credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // FormData (tải file) phải để trình duyệt tự đặt Content-Type kèm boundary.
+      headers: body === undefined || isFormData ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined || isFormData ? body : JSON.stringify(body),
       signal,
     })
   } catch (cause) {
