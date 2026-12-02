@@ -36,9 +36,9 @@ Bốn endpoint `/auth/*`, cookie JWT `httpOnly`, middleware `requireAuth` và `r
 - **Phụ thuộc:** T2.
 - **File:** `server/src/modules/identity/*`, `server/src/middleware/auth.js`, `server/tests/auth.test.js`
 
-### - [ ] T5: Khung giao diện và màn hình đăng nhập — M
+### - [x] T5: Khung giao diện và màn hình đăng nhập — M
 Bố cục Ant Design, định tuyến, chặn trang theo vai trò, hàm gọi API dùng chung, form đăng ký và đăng nhập.
-- **Đạt khi:** mỗi vai trò đăng nhập xong thấy đúng thanh điều hướng của mình; vào trang không có quyền thì bị đưa về trang đăng nhập.
+- **Đạt khi:** mỗi vai trò đăng nhập xong thấy đúng thanh điều hướng của mình; chưa đăng nhập mà vào trang cần quyền thì bị đưa về trang đăng nhập; đã đăng nhập nhưng sai vai trò thì thấy trang "Không có quyền truy cập".
 - **Kiểm tra:** thủ công với ba tài khoản.
 - **Phụ thuộc:** T4.
 - **File:** `client/src/App.jsx`, `client/src/api/client.js`, `client/src/pages/Login.jsx`, `client/src/pages/Register.jsx`, `client/src/components/AppLayout.jsx`

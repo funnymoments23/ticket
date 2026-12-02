@@ -1,22 +1,36 @@
-import { useEffect, useState } from 'react'
-import { Alert, Flex, Typography } from 'antd'
+import { Route, Routes } from 'react-router'
+import { paths } from './auth/access.js'
+import AppLayout from './components/AppLayout.jsx'
+import RequireRole from './components/RequireRole.jsx'
+import ComingSoon from './pages/ComingSoon.jsx'
+import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
+import NotFound from './pages/NotFound.jsx'
+import Register from './pages/Register.jsx'
 
-// Trang tạm của T1: chỉ để thấy frontend gọi được API. T5 sẽ thay bằng khung giao diện thật.
 export default function App() {
-  const [api, setApi] = useState('checking')
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => setApi(res.ok ? 'up' : 'down'))
-      .catch(() => setApi('down'))
-  }, [])
-
   return (
-    <Flex vertical align="center" gap="middle" style={{ padding: 48 }}>
-      <Typography.Title>Đặt vé sự kiện</Typography.Title>
-      {api === 'checking' && <Alert type="info" showIcon message="Đang kiểm tra kết nối tới API…" />}
-      {api === 'up' && <Alert type="success" showIcon message="Đã kết nối tới API." />}
-      {api === 'down' && <Alert type="error" showIcon message="Không kết nối được tới API." />}
-    </Flex>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path={paths.home} element={<Home />} />
+        <Route path={paths.login} element={<Login />} />
+        <Route path={paths.register} element={<Register />} />
+
+        <Route element={<RequireRole roles={['BUYER']} />}>
+          <Route path={paths.myOrders} element={<ComingSoon title="Đơn của tôi" />} />
+          <Route path={paths.myTickets} element={<ComingSoon title="Vé của tôi" />} />
+        </Route>
+
+        <Route element={<RequireRole roles={['ORGANIZER']} />}>
+          <Route path={paths.organizerEvents} element={<ComingSoon title="Sự kiện của tôi" />} />
+        </Route>
+
+        <Route element={<RequireRole roles={['ADMIN']} />}>
+          <Route path={paths.adminReview} element={<ComingSoon title="Duyệt sự kiện" />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
   )
 }
