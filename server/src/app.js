@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { createErrorHandler, notFound } from './middleware/error.js';
 import { adminEventRouter } from './modules/events/admin-event.routes.js';
 import { organizerEventRouter } from './modules/events/organizer-event.routes.js';
+import { publicEventRouter } from './modules/events/public-event.routes.js';
 import { ticketTypeRouter } from './modules/events/ticket-type.routes.js';
 import { identityRouter } from './modules/identity/identity.routes.js';
 
@@ -31,6 +32,7 @@ export function createApp({ configure, logError } = {}) {
     res.json({ status: 'ok' });
   });
   api.use('/auth', identityRouter);
+  api.use('/events', publicEventRouter);
   api.use('/organizer/events', organizerEventRouter);
   api.use('/organizer/ticket-types', ticketTypeRouter);
   api.use('/admin/events', adminEventRouter);

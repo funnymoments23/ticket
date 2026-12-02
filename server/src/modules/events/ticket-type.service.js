@@ -1,5 +1,6 @@
 import { prisma } from '../../db.js';
 import { AppError } from '../../errors/app-error.js';
+import { escapeLike } from '../../like.js';
 import { initialAvailability, resizeTicketType } from '../orders/inventory.js';
 import { lockOwnEvent } from './event-lock.js';
 
@@ -40,7 +41,7 @@ async function assertNameFree(tx, eventId, name, exceptId) {
   const clash = await tx.ticketType.findFirst({
     where: {
       eventId,
-      name: { equals: name, mode: 'insensitive' },
+      name: { equals: escapeLike(name), mode: 'insensitive' },
       ...(exceptId && { id: { not: exceptId } }),
     },
   });

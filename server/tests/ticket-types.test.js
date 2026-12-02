@@ -165,6 +165,18 @@ describe('POST /api/organizer/events/:id/ticket-types', () => {
     expect(res.body.error.details).toContainEqual(expect.objectContaining({ field: 'name' }));
   });
 
+  it('ký tự _ và % trong tên không bị hiểu là ký tự đại diện khi so trùng', async () => {
+    await addTicketType(organizer, event.id, { name: 'VIP' });
+
+    await addTicketType(organizer, event.id, { name: 'V_P' });
+    await addTicketType(organizer, event.id, { name: '%' });
+
+    const sameAgain = await organizer
+      .post(`/api/organizer/events/${event.id}/ticket-types`)
+      .send(ticketTypeInput({ name: 'v_p' }));
+    expect(sameAgain.status).toBe(422);
+  });
+
   it('cùng tên ở sự kiện khác thì được', async () => {
     await addTicketType(organizer, event.id, { name: 'VIP' });
     const otherEvent = await createEvent(organizer);

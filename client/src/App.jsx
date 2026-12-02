@@ -4,6 +4,7 @@ import AppLayout from './components/AppLayout.jsx'
 import RequireRole from './components/RequireRole.jsx'
 import ReviewQueue from './pages/admin/ReviewQueue.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
+import EventDetail from './pages/EventDetail.jsx'
 import Home from './pages/Home.jsx'
 import EventForm from './pages/organizer/EventForm.jsx'
 import EventList from './pages/organizer/EventList.jsx'
@@ -16,6 +17,7 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path={paths.home} element={<Home />} />
+        <Route path={paths.event(':id')} element={<EventDetail />} />
         <Route path={paths.login} element={<Login />} />
         <Route path={paths.register} element={<Register />} />
 

@@ -168,6 +168,19 @@ Hạng vé theo trạng thái sự kiện:
 - Thời gian mở bán và đóng bán đều không bắt buộc; nếu có cả hai thì đóng bán phải sau mở bán.
 - `GET /organizer/events/:id` trả kèm danh sách hạng vé trong `event.ticketTypes`.
 
+Tình trạng bán của một hạng vé (`saleState`), tính ở `server/src/modules/events/sale-window.js` và dùng chung cho trang công khai lẫn việc đặt vé:
+
+| `saleState` | Khi nào |
+|---|---|
+| `NOT_STARTED` | Chưa tới thời gian mở bán |
+| `ON_SALE` | Trong thời gian bán và còn vé |
+| `SOLD_OUT` | Trong thời gian bán nhưng hết vé |
+| `ENDED` | Đã qua thời gian đóng bán |
+
+Không đặt thời gian đóng bán thì đóng bán lúc sự kiện bắt đầu. Thời gian đóng bán không bao giờ muộn hơn lúc sự kiện kết thúc.
+
+Trang công khai chỉ trả những trường được liệt kê tường minh: không có email nhà tổ chức, lý do từ chối hay tổng số vé phát hành.
+
 ### 6.2. Giữ vé tạm và chống bán vượt
 
 1. Người mua gửi `POST /api/orders` với danh sách hạng vé và số lượng.
@@ -221,8 +234,8 @@ Tiền tố `/api`. Dữ liệu JSON. Lỗi có dạng `{ "error": { "code": "SO
 | `POST /auth/login` | Khách | Đăng nhập, đặt cookie |
 | `POST /auth/logout` | Khách | Xoá cookie; không cần đăng nhập để đăng xuất khi phiên đã hết hạn vẫn thành công |
 | `GET /auth/me` | Đã đăng nhập | Thông tin tài khoản hiện tại |
-| `GET /events` | Khách | Danh sách sự kiện đã duyệt; lọc `q`, `from`, `to`; phân trang |
-| `GET /events/:id` | Khách | Chi tiết kèm hạng vé và số còn lại |
+| `GET /events` | Khách | Sự kiện đã duyệt và chưa kết thúc, sớm nhất trước. Lọc `q` (tên hoặc địa điểm), `from`, `to` (theo thời gian bắt đầu); phân trang bằng `page`, `pageSize` (mặc định 12, tối đa 50). Trả `{ events, total, page, pageSize }` |
+| `GET /events/:id` | Khách | Chi tiết sự kiện đã duyệt kèm hạng vé, số còn lại và tình trạng bán (`saleState`); sự kiện chưa duyệt trả `404` |
 | `GET /organizer/events` | Nhà tổ chức | Sự kiện của tôi, mọi trạng thái |
 | `POST /organizer/events` | Nhà tổ chức | Tạo sự kiện nháp |
 | `GET /organizer/events/:id` | Nhà tổ chức | Chi tiết một sự kiện của tôi |

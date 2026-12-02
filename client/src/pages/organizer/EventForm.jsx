@@ -182,6 +182,7 @@ function EventForm({ id }) {
           showIcon
           title={note.title}
           description={event.status === 'REJECTED' && event.rejectReason ? `Lý do: ${event.rejectReason}` : undefined}
+          action={event.status === 'APPROVED' && <Link to={paths.event(event.id)}>Xem trang công khai</Link>}
         />
       )}
 

@@ -3,6 +3,7 @@
 
 export const paths = {
   home: '/',
+  event: (id) => `/su-kien/${id}`,
   login: '/dang-nhap',
   register: '/dang-ky',
   myOrders: '/don-hang',

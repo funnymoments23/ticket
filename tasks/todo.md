@@ -64,7 +64,7 @@ Ba endpoint hạng vé và phần hạng vé trong form sự kiện. Áp dụng 
 - **Phụ thuộc:** T7.
 - **File:** `server/src/modules/events/review.*`, `client/src/pages/admin/ReviewQueue.jsx`, `server/tests/review.test.js`
 
-### - [ ] T9: Trang danh sách và chi tiết sự kiện công khai — M
+### - [x] T9: Trang danh sách và chi tiết sự kiện công khai — M
 `GET /events`, `GET /events/:id`, trang chủ có tìm kiếm và lọc ngày, trang chi tiết.
 - **Đạt khi:** chỉ sự kiện đã duyệt xuất hiện; tìm theo tên và lọc theo ngày hoạt động; trang chi tiết hiện hạng vé, giá và số còn lại.
 - **Kiểm tra:** `cd server && npm test -- public-events`
@@ -73,9 +73,9 @@ Ba endpoint hạng vé và phần hạng vé trong form sự kiện. Áp dụng 
 
 ### Mốc sự kiện (08/12)
 - [ ] `docker compose up --build` chạy từ thư mục vừa clone
-- [ ] Nhà tổ chức tạo sự kiện, admin duyệt, khách thấy sự kiện trên trang chủ
+- [ ] Nhà tổ chức tạo sự kiện, admin duyệt, khách thấy sự kiện trên trang chủ (đã chạy qua API ngày 02/12; còn phải bấm thử trên trình duyệt)
 - [ ] Đã nộp đơn đăng ký VNPay sandbox
-- [ ] Toàn bộ kiểm thử chạy qua
+- [x] Toàn bộ kiểm thử chạy qua (172 ca server, 68 ca client, ngày 02/12)
 
 ---
 
