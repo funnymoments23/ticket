@@ -102,21 +102,21 @@ Chọn số lượng theo hạng vé, trang đơn có đồng hồ đếm ngư�
 - **Phụ thuộc:** T11.
 - **File:** `client/src/pages/OrderDetail.jsx`, `client/src/pages/MyOrders.jsx`, `client/src/components/TicketPicker.jsx`, `client/src/api/orders.js`
 
-### - [ ] T13: Tạo URL thanh toán VNPay — S
+### - [x] T13: Tạo URL thanh toán VNPay — S
 Hàm dựng URL và hàm ký, kiểm tra chữ ký; `POST /orders/:id/pay`.
 - **Đạt khi:** URL sinh ra mở được trang thanh toán sandbox; kiểm thử đơn vị cho ký và kiểm tra chữ ký chạy qua; đơn hết hạn trả `410 ORDER_EXPIRED`.
 - **Kiểm tra:** `cd server && npm test -- vnpay`
 - **Phụ thuộc:** T3, T10.
 - **File:** `server/src/modules/payments/vnpay.js`, `payment.routes.js`, `server/tests/vnpay.test.js`
 
-### - [ ] T14: Xác nhận thanh toán và phát hành vé — M
+### - [x] T14: Xác nhận thanh toán và phát hành vé — M
 Hàm xác nhận chung cho Return URL và IPN theo mục 6.3, gồm cả bốn nhánh trạng thái đơn.
 - **Đạt khi:** thanh toán thành công chuyển đơn `PAID` và tạo đúng số dòng `tickets`; gọi lặp không tạo thêm vé; sai chữ ký hoặc sai số tiền không đổi trạng thái; thanh toán thất bại trả vé về kho.
 - **Kiểm tra:** `cd server && npm test -- payment-confirm`
 - **Phụ thuộc:** T13.
 - **File:** `server/src/modules/payments/confirm.service.js`, `payment.controller.js`, `server/tests/payment-confirm.test.js`
 
-### - [ ] T15: Nút thanh toán và trang kết quả — S
+### - [x] T15: Nút thanh toán và trang kết quả — S
 Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:id` thay vì tin tham số trên URL.
 - **Đạt khi:** trả tiền xong được đưa về trang kết quả và thấy đơn `PAID` mà không tải lại trang thủ công; huỷ giữa chừng thấy thông báo thất bại.
 - **Kiểm tra:** thủ công với thẻ thử của sandbox.
@@ -125,7 +125,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 
 ### Mốc thanh toán (15/12)
 - [x] Kiểm thử 50 yêu cầu tranh 10 vé chạy qua
-- [ ] Trả tiền qua sandbox xong thì đơn `PAID` và vé được phát hành (hoặc đã kích hoạt phương án cổng giả)
+- [x] Trả tiền qua sandbox xong thì đơn `PAID` và vé được phát hành (hoặc đã kích hoạt phương án cổng giả) (thử tay ngày 04/12: thanh toán thành công và huỷ trên VNPay đều đúng)
 - [x] Đơn không thanh toán tự hết hạn và vé về kho
 - [ ] Rà lại tiến độ, quyết định có cắt gì ở tuần 3 không
 

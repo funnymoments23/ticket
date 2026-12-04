@@ -215,8 +215,8 @@ Việc quét đơn hết hạn do một tác vụ nền trong server chạy 30 g
 3. Hàm xác nhận kiểm tra chữ ký, kiểm tra số tiền khớp với đơn, rồi trong một transaction:
    - Đơn `PENDING` và thanh toán thành công: chuyển `PAID`, ghi `payments`, phát hành một dòng `tickets` cho mỗi vé.
    - Đơn `PENDING` và thanh toán thất bại: chuyển `CANCELLED`, trả vé về kho.
-   - Đơn đã `PAID`: không làm gì, trả kết quả thành công (xử lý lặp an toàn).
-   - Đơn `EXPIRED` nhưng tiền đã trừ: thử giữ lại vé; được thì `PAID`, không được thì `LATE_PAYMENT` và ghi log để xử lý tay. Không hoàn tiền tự động.
+   - Đơn đã `PAID` (hoặc lần báo này đã được xử lý trước đó): không làm gì. IPN trả `RspCode` `02` ("Order already confirmed") theo quy định của VNPay; với cả `00` lẫn `02`, VNPay đều thôi gọi lại (xử lý lặp an toàn).
+   - Đơn `EXPIRED` hoặc `CANCELLED` (người mua tự huỷ rồi vẫn trả tiền, ví dụ ở tab khác) nhưng tiền đã trừ: thử giữ lại vé; được thì `PAID`, không được thì `LATE_PAYMENT` và ghi log để xử lý tay. Không hoàn tiền tự động.
 4. Frontend không tin tham số trên Return URL; trang kết quả luôn gọi lại `GET /api/orders/:id` để lấy trạng thái thật.
 
 IPN cần một URL công khai. Khi chạy trên máy nhóm, luồng Return URL là đủ cho buổi demo; muốn thử IPN thì mở tunnel (ngrok hoặc tương đương).
