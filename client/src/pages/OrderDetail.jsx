@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Popconfirm, Result } from 'antd'
+import { App, Button, Flex, Popconfirm, Result } from 'antd'
 import { Link, useNavigate, useParams } from 'react-router'
 import { eventKeys } from '../api/events.js'
-import { cancelOrder, getOrder, orderKeys } from '../api/orders.js'
+import { cancelOrder, getOrder, orderKeys, payOrder } from '../api/orders.js'
 import { paths } from '../auth/access.js'
 import OrderView from '../components/OrderView.jsx'
 import PageSpin from '../components/PageSpin.jsx'
@@ -46,6 +46,16 @@ export default function OrderDetail() {
     },
   })
 
+  const pay = useMutation({
+    mutationFn: () => payOrder(id),
+    // Rời trang sang VNPay; trả tiền xong VNPay chuyển về lại trang này và trang tự tải trạng thái mới.
+    onSuccess: (paymentUrl) => window.location.assign(paymentUrl),
+    onError: (err) => {
+      message.error(err.message)
+      refetch()
+    },
+  })
+
   if (isPending) return <PageSpin />
 
   if (error) {
@@ -79,18 +89,23 @@ export default function OrderDetail() {
         order={order}
         now={now}
         actions={
-          <Popconfirm
-            title="Huỷ đơn này?"
-            description="Vé đang giữ sẽ được trả lại để người khác mua."
-            okText="Huỷ đơn"
-            cancelText="Không"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => cancel.mutateAsync().catch(() => {})}
-          >
-            <Button danger loading={cancel.isPending}>
-              Huỷ đơn
+          <Flex gap="small">
+            <Popconfirm
+              title="Huỷ đơn này?"
+              description="Vé đang giữ sẽ được trả lại để người khác mua."
+              okText="Huỷ đơn"
+              cancelText="Không"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => cancel.mutateAsync().catch(() => {})}
+            >
+              <Button danger loading={cancel.isPending} disabled={pay.isPending}>
+                Huỷ đơn
+              </Button>
+            </Popconfirm>
+            <Button type="primary" loading={pay.isPending} disabled={cancel.isPending} onClick={() => pay.mutate()}>
+              Thanh toán qua VNPay
             </Button>
-          </Popconfirm>
+          </Flex>
         }
       />
     </div>

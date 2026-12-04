@@ -18,4 +18,18 @@ export const config = {
   // Tài khoản admin do lệnh seed tạo. Giá trị mặc định chỉ dành cho máy cá nhân.
   adminEmail: process.env.ADMIN_EMAIL ?? 'admin@ticket.local',
   adminPassword: process.env.ADMIN_PASSWORD ?? 'admin123456',
+
+  // Thông tin merchant VNPay sandbox, lấy trong email VNPay gửi sau khi đăng ký.
+  // Không có giá trị mặc định: thiếu khoá bí mật thì mọi kết quả thanh toán đều bị từ chối.
+  vnpTmnCode: process.env.VNP_TMN_CODE ?? '',
+  vnpHashSecret: process.env.VNP_HASH_SECRET ?? '',
+  vnpUrl: process.env.VNP_URL ?? 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+
+  // Địa chỉ giao diện người dùng thấy trên trình duyệt. Mặc định là Vite dev; trong Docker là cổng 8080.
+  appUrl: process.env.APP_URL ?? 'http://localhost:5173',
+  // VNPay chuyển trình duyệt về đây sau khi thanh toán. Đi qua cùng origin với giao diện
+  // (Vite và nginx đều chuyển /api sang server), nên không cần URL công khai.
+  get vnpReturnUrl() {
+    return process.env.VNP_RETURN_URL ?? `${this.appUrl}/api/payments/vnpay/return`;
+  },
 };

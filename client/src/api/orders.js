@@ -26,3 +26,9 @@ export async function cancelOrder(id) {
   const { order } = await api(`/orders/${id}/cancel`, { method: 'POST' })
   return order
 }
+
+// URL trang thanh toán VNPay của một đơn đang giữ chỗ.
+export async function payOrder(id) {
+  const { paymentUrl } = await api(`/orders/${id}/pay`, { method: 'POST' })
+  return paymentUrl
+}

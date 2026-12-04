@@ -59,6 +59,23 @@ export async function closePendingOrder(tx, orderId, status) {
   return true;
 }
 
+// Giữ lại vé cho một đơn đã trả vé về kho (EXPIRED hoặc CANCELLED) nhưng sau đó lại được
+// thanh toán thành công. Hoặc giữ được đủ mọi hạng vé, hoặc không giữ hạng nào: thiếu ở hạng
+// nào thì trả lại những hạng vừa trừ trong cùng transaction. Trả false khi không còn đủ vé.
+// Người gọi phải đang khoá dòng đơn (SELECT ... FOR UPDATE) để không giữ lại vé hai lần.
+export async function retakeTickets(tx, order) {
+  const items = await tx.orderItem.findMany({ where: { orderId: order.id }, orderBy: { ticketTypeId: 'asc' } });
+  const taken = [];
+  for (const item of items) {
+    if (!(await takeTickets(tx, { eventId: order.eventId, ticketTypeId: item.ticketTypeId, quantity: item.quantity }))) {
+      for (const done of taken) await returnTickets(tx, done);
+      return false;
+    }
+    taken.push(item);
+  }
+  return true;
+}
+
 // Tác vụ quét đơn hết hạn chạy 30 giây một lần, nên một đơn đã quá hạn có thể vẫn còn PENDING.
 // Dọn nó ngay tại đây để người mua không bị chặn bởi chính đơn cũ đã hết hạn của mình.
 async function expireStaleHold(userId, eventId, now) {
