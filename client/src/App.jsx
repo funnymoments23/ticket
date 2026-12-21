@@ -3,13 +3,13 @@ import { paths } from './auth/access.js'
 import AppLayout from './components/AppLayout.jsx'
 import RequireRole from './components/RequireRole.jsx'
 import ReviewQueue from './pages/admin/ReviewQueue.jsx'
-import ComingSoon from './pages/ComingSoon.jsx'
 import EventDetail from './pages/EventDetail.jsx'
 import Home from './pages/Home.jsx'
 import EventForm from './pages/organizer/EventForm.jsx'
 import EventList from './pages/organizer/EventList.jsx'
 import Login from './pages/Login.jsx'
 import MyOrders from './pages/MyOrders.jsx'
+import MyTickets from './pages/MyTickets.jsx'
 import NotFound from './pages/NotFound.jsx'
 import OrderDetail from './pages/OrderDetail.jsx'
 import Register from './pages/Register.jsx'
@@ -26,7 +26,7 @@ export default function App() {
         <Route element={<RequireRole roles={['BUYER']} />}>
           <Route path={paths.myOrders} element={<MyOrders />} />
           <Route path={paths.order(':id')} element={<OrderDetail />} />
-          <Route path={paths.myTickets} element={<ComingSoon title="Vé của tôi" />} />
+          <Route path={paths.myTickets} element={<MyTickets />} />
         </Route>
 
         <Route element={<RequireRole roles={['ORGANIZER']} />}>

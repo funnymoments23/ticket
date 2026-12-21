@@ -133,7 +133,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 
 ## Tuần 3 (16–22/12): Vé, check-in, cập nhật trực tiếp, hoàn thiện
 
-### - [ ] T16: Vé của tôi kèm mã QR — S
+### - [x] T16: Vé của tôi kèm mã QR — S
 `GET /tickets` và trang hiển thị mỗi vé một mã QR.
 - **Đạt khi:** mỗi vé đã mua hiện một mã QR riêng kèm tên sự kiện và hạng vé; không thấy vé của người khác.
 - **Kiểm tra:** `cd server && npm test -- tickets`
