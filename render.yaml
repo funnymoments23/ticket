@@ -1,0 +1,63 @@
+# Render Blueprint: Postgres + API (Express) + giao diện (nginx proxy /api sang API).
+# Tên service phải trùng với API_UPSTREAM/API_HOST bên dưới và APP_URL của API.
+# Nếu Render báo tên đã được dùng, đổi cả 3 tên service và 3 URL tương ứng.
+databases:
+  - name: it4409-ticket-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: '17'
+    databaseName: ticket
+    user: ticket
+
+services:
+  - type: web
+    runtime: docker
+    name: it4409-ticket-api
+    plan: free
+    region: singapore
+    rootDir: server
+    healthCheckPath: /api/health
+    # Migration + seed admin chạy mỗi lần khởi động (seed bỏ qua nếu admin đã có).
+    # Gói free không có shell để chạy seed thủ công.
+    dockerCommand: sh -c "npx prisma migrate deploy && npm run seed && node src/server.js"
+    envVars:
+      - key: PORT
+        value: '10000'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: it4409-ticket-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: APP_URL
+        value: https://it4409-ticket-web.onrender.com
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: VNP_TMN_CODE
+        sync: false
+      - key: VNP_HASH_SECRET
+        sync: false
+
+  - type: web
+    runtime: docker
+    name: it4409-ticket-web
+    plan: free
+    region: singapore
+    rootDir: client
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: '10000'
+      # Gói free của Render không nhận traffic qua private network, nên nginx gọi API
+      # qua URL công khai HTTPS thay vì http://it4409-ticket-api:10000.
+      - key: API_UPSTREAM
+        value: https://it4409-ticket-api.onrender.com
+      - key: API_HOST
+        value: it4409-ticket-api.onrender.com
