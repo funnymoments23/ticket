@@ -1,11 +1,13 @@
 // Mọi lời gọi tới máy chủ đi qua hàm `api` để lỗi luôn có cùng một hình dạng.
 export class ApiError extends Error {
-  constructor({ status, code, message, details = [] }) {
+  constructor({ status, code, message, details = [], ...extra }) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.details = details
+    // Giữ các trường bổ sung của lỗi, ví dụ checkedInAt khi vé đã check-in.
+    Object.assign(this, extra)
   }
 }
 
@@ -37,10 +39,12 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   if (response.ok) return data
 
   const error = data?.error
+  const { code, message, details, ...extra } = error ?? {}
   throw new ApiError({
     status: response.status,
-    code: error?.code ?? 'UNKNOWN_ERROR',
-    message: error?.message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.',
-    details: error?.details ?? [],
+    code: code ?? 'UNKNOWN_ERROR',
+    message: message ?? 'Đã có lỗi xảy ra, vui lòng thử lại.',
+    details: details ?? [],
+    ...extra,
   })
 }

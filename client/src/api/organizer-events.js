@@ -30,6 +30,11 @@ export async function submitOrganizerEvent(id) {
   return event
 }
 
+export async function checkInTicket(eventId, code) {
+  const { ticket } = await api(`/organizer/events/${eventId}/check-in`, { method: 'POST', body: { code } })
+  return ticket
+}
+
 export async function uploadEventBanner(id, file) {
   const form = new FormData()
   form.append('banner', file)

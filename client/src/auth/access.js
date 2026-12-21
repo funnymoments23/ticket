@@ -12,6 +12,7 @@ export const paths = {
   organizerEvents: '/nha-to-chuc/su-kien',
   organizerEventNew: '/nha-to-chuc/su-kien/tao',
   organizerEvent: (id) => `/nha-to-chuc/su-kien/${id}`,
+  organizerEventCheckIn: (id) => `/nha-to-chuc/su-kien/${id}/check-in`,
   adminReview: '/quan-tri/duyet-su-kien',
 }
 

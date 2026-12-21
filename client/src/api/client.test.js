@@ -81,6 +81,28 @@ describe('api', () => {
     })
   })
 
+  it('giữ các trường bổ sung của lỗi, ví dụ thời điểm đã check-in', async () => {
+    mockFetch(409, {
+      error: {
+        code: 'ALREADY_CHECKED_IN',
+        message: 'Vé đã được check-in trước đó.',
+        checkedInAt: '2026-12-20T03:00:00.000Z',
+      },
+    })
+
+    const error = await api('/organizer/events/1/check-in', { method: 'POST', body: { code: 'abc' } }).catch(
+      (err) => err,
+    )
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'ALREADY_CHECKED_IN',
+      checkedInAt: '2026-12-20T03:00:00.000Z',
+      details: [],
+    })
+  })
+
   it('máy chủ trả lỗi không phải JSON vẫn cho ApiError với thông báo dễ hiểu', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>502</html>', { status: 502 })))
 

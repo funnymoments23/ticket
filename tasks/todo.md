@@ -140,7 +140,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 - **Phụ thuộc:** T14.
 - **File:** `server/src/modules/tickets/ticket.*`, `client/src/pages/MyTickets.jsx`, `server/tests/tickets.test.js`
 
-### - [ ] T17: Check-in bằng QR — M
+### - [x] T17: Check-in bằng QR — M
 `POST .../check-in` theo mục 6.4 và màn hình quét bằng camera, có ô nhập mã tay.
 - **Đạt khi:** quét lần đầu báo hợp lệ; lần hai báo đã check-in kèm thời điểm; vé của sự kiện khác và mã không tồn tại báo đúng loại lỗi; hai yêu cầu check-in đồng thời chỉ một cái thành công.
 - **Kiểm tra:** `cd server && npm test -- check-in`, rồi quét thử bằng webcam.

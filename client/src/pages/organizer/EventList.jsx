@@ -32,6 +32,13 @@ const columns = [
       return <Tag color={color}>{label}</Tag>
     },
   },
+  {
+    title: '',
+    key: 'actions',
+    align: 'right',
+    render: (_, event) =>
+      event.status === 'APPROVED' ? <Link to={paths.organizerEventCheckIn(event.id)}>Check-in</Link> : null,
+  },
 ]
 
 export default function EventList() {
