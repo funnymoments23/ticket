@@ -4,7 +4,7 @@ Trạng thái: đã duyệt ngày 2026-12-02. Nguồn: [docs/intent/ticket-booki
 
 ## 1. Mục tiêu
 
-Một nền tảng web cho phép nhiều nhà tổ chức tự tạo sự kiện và bán vé theo hạng vé, người mua đặt và thanh toán online, nhận vé QR và được check-in tại sự kiện. Đây là bài tập lớn môn "Công nghệ web và dịch vụ trực tuyến" kỳ 20261, nhóm 4 người (một người viết toàn bộ mã, ba người lo báo cáo và thuyết trình), mốc tự đặt cho phần mã là 22/12/2026.
+Một nền tảng web cho phép nhiều nhà tổ chức tự tạo sự kiện và bán vé theo hạng vé, người mua đặt và thanh toán online, nhận vé QR và được check-in tại sự kiện. Đây là bài tập lớn môn "Công nghệ web và dịch vụ trực tuyến" kỳ 20261, nhóm 4 người (một người viết toàn bộ mã, ba người lo báo cáo và thuyết trình), mốc tự đặt cho phần mã là 22/12/2026. Bên cạnh bản chạy cục bộ bằng Docker Compose, sản phẩm được triển khai online công khai qua HTTPS để giảng viên và người dùng truy cập, kiểm thử mà không cần cài đặt.
 
 Điểm nhấn kỹ thuật: giữ vé tạm 10 phút có hết hạn, chống bán vượt bằng transaction, số vé còn lại cập nhật trực tiếp qua WebSocket, thanh toán qua sandbox VNPay.
 
@@ -35,6 +35,7 @@ Các điểm dưới đây chưa được hỏi trong buổi phỏng vấn, tôi
 10. Nhà tổ chức check-in bằng chính tài khoản của mình, quét QR bằng camera trên trình duyệt hoặc nhập mã tay. Không có tài khoản nhân viên riêng.
 11. Ảnh bìa sự kiện tải lên và lưu trên ổ đĩa của server (volume Docker).
 12. Giao diện tiếng Việt, thời gian lưu UTC và hiển thị theo giờ Việt Nam.
+13. Bản demo online chạy trên hạ tầng có địa chỉ công khai qua HTTPS, truy cập được từ mạng ngoài và điện thoại, duy trì ít nhất đến hết thời gian bảo vệ. Cấu hình và bí mật truyền qua biến môi trường, không đưa vào mã nguồn hay ảnh Docker; dữ liệu trên môi trường triển khai là dữ liệu giả lập riêng cho demo.
 
 ## 3. Bản đồ module
 
@@ -384,7 +385,8 @@ Không đặt ngưỡng độ phủ. Bắt buộc có kiểm thử cho: chống 
 10. Đơn không thanh toán tự chuyển `EXPIRED` trong vòng 10 phút 30 giây và vé trở về kho.
 11. Gọi API của nhà tổ chức hoặc admin bằng tài khoản sai vai trò trả `403`; chạm sự kiện của nhà tổ chức khác trả `403` hoặc `404`.
 12. Toàn bộ kiểm thử ở mục 11 chạy qua.
-13. Báo cáo viết theo template của môn.
+13. Bản demo online truy cập được qua HTTPS từ mạng ngoài và điện thoại; tài khoản dùng thử của cả ba vai trò đăng nhập được; luồng đặt vé → thanh toán → vé QR → check-in chạy được trên bản demo.
+14. Báo cáo viết theo template của môn.
 
 ## 14. Ngoài phạm vi (để lại cho V2)
 
@@ -397,7 +399,7 @@ Không đặt ngưỡng độ phủ. Bắt buộc có kiểm thử cho: chống 
 - Tài khoản nhân viên check-in riêng cho nhà tổ chức.
 - Admin khoá tài khoản, quản lý người dùng.
 - Huỷ sự kiện đã duyệt.
-- Ứng dụng di động, deploy lên mạng.
+- Ứng dụng di động.
 
 ## 15. Quyết định đã chốt và việc cần làm trước
 
