@@ -13,5 +13,5 @@ RUN mkdir -p uploads && chown node:node uploads
 USER node
 EXPOSE 3000
 
-# Áp dụng migration còn thiếu rồi mới khởi động API.
-CMD ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
+# Áp dụng migration, tạo admin nếu chưa có (seed chạy lại nhiều lần không sao) rồi khởi động API.
+CMD ["sh", "-c", "npx prisma migrate deploy && npm run seed && node src/server.js"]

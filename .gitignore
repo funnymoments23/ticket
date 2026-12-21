@@ -15,3 +15,4 @@ server/uploads
 skills-lock.json
 server/src/generated
 tasks/todo.md
+SPEC.md

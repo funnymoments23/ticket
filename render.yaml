@@ -17,9 +17,7 @@ services:
     region: singapore
     rootDir: server
     healthCheckPath: /api/health
-    # Migration + seed admin chạy mỗi lần khởi động (seed bỏ qua nếu admin đã có).
-    # Gói free không có shell để chạy seed thủ công.
-    dockerCommand: sh -c "npx prisma migrate deploy && npm run seed && node src/server.js"
+    # migrate + seed admin nằm trong CMD của server/Dockerfile.
     envVars:
       - key: PORT
         value: '10000'
