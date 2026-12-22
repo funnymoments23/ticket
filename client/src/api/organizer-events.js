@@ -3,6 +3,8 @@ import { api } from './client.js'
 export const organizerEventKeys = {
   all: ['organizer', 'events'],
   detail: (id) => ['organizer', 'events', String(id)],
+  stats: (id) => ['organizer', 'events', String(id), 'stats'],
+  orders: (id) => ['organizer', 'events', String(id), 'orders'],
 }
 
 export async function listOrganizerEvents() {
@@ -33,6 +35,16 @@ export async function submitOrganizerEvent(id) {
 export async function checkInTicket(eventId, code) {
   const { ticket } = await api(`/organizer/events/${eventId}/check-in`, { method: 'POST', body: { code } })
   return ticket
+}
+
+export async function getOrganizerEventStats(id, { signal } = {}) {
+  const { stats } = await api(`/organizer/events/${id}/stats`, { signal })
+  return stats
+}
+
+export async function listOrganizerEventOrders(id, { signal } = {}) {
+  const { orders } = await api(`/organizer/events/${id}/orders`, { signal })
+  return orders
 }
 
 export async function uploadEventBanner(id, file) {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Empty, Flex, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Empty, Flex, Space, Table, Tag, Typography } from 'antd'
 import { Link, useNavigate } from 'react-router'
 import { listOrganizerEvents, organizerEventKeys } from '../../api/organizer-events.js'
 import { paths } from '../../auth/access.js'
@@ -36,8 +36,12 @@ const columns = [
     title: '',
     key: 'actions',
     align: 'right',
-    render: (_, event) =>
-      event.status === 'APPROVED' ? <Link to={paths.organizerEventCheckIn(event.id)}>Check-in</Link> : null,
+    render: (_, event) => (
+      <Space>
+        <Link to={paths.organizerEventDashboard(event.id)}>Tổng quan</Link>
+        {event.status === 'APPROVED' && <Link to={paths.organizerEventCheckIn(event.id)}>Check-in</Link>}
+      </Space>
+    ),
   },
 ]
 

@@ -147,7 +147,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 - **Phụ thuộc:** T16.
 - **File:** `server/src/modules/tickets/check-in.*`, `client/src/pages/organizer/CheckIn.jsx`, `server/tests/check-in.test.js`
 
-### - [ ] T18: Thống kê và danh sách đơn cho nhà tổ chức — M
+### - [x] T18: Thống kê và danh sách đơn cho nhà tổ chức — M
 `GET .../stats`, `GET .../orders`, trang tổng quan của sự kiện.
 - **Đạt khi:** số vé đã bán, doanh thu và số đã check-in theo từng hạng vé khớp với dữ liệu trong cơ sở dữ liệu; chỉ tính đơn `PAID`.
 - **Kiểm tra:** `cd server && npm test -- stats`

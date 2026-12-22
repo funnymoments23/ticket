@@ -10,6 +10,7 @@ import { identityRouter } from './modules/identity/identity.routes.js';
 import { orderRouter } from './modules/orders/order.routes.js';
 import { orderPaymentRouter, paymentRouter } from './modules/payments/payment.routes.js';
 import { checkInRouter } from './modules/tickets/check-in.routes.js';
+import { statsRouter } from './modules/tickets/stats.routes.js';
 import { ticketRouter } from './modules/tickets/ticket.routes.js';
 
 // `configure` cho phép kiểm thử gắn thêm route giả vào /api.
@@ -39,6 +40,7 @@ export function createApp({ configure, logError } = {}) {
   api.use('/events', publicEventRouter);
   api.use('/organizer/events', organizerEventRouter);
   api.use('/organizer/events', checkInRouter);
+  api.use('/organizer/events', statsRouter);
   api.use('/organizer/ticket-types', ticketTypeRouter);
   api.use('/admin/events', adminEventRouter);
   api.use('/orders', orderPaymentRouter);
