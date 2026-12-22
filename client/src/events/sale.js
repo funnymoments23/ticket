@@ -19,3 +19,23 @@ export function saleStateInfo(ticketType) {
       return { text: 'Đã đóng bán', color: 'default', canBuy: false }
   }
 }
+
+// Cập nhật số vé còn lại của một hạng vé từ sự kiện Socket.IO `availability`.
+// Trạng thái chưa mở bán hoặc đã đóng bán không đổi theo số vé; còn lại thì ON_SALE/SOLD_OUT
+// phụ thuộc vào còn vé hay không, giống quy tắc saleState của máy chủ.
+export function applyAvailability(event, update) {
+  if (!event || !Array.isArray(event.ticketTypes) || !update) return event
+  const index = event.ticketTypes.findIndex((ticketType) => ticketType.id === update.ticketTypeId)
+  if (index === -1) return event
+
+  const current = event.ticketTypes[index]
+  if (!Number.isInteger(update.available) || update.available < 0 || current.available === update.available) {
+    return event
+  }
+
+  const fixedState = current.saleState === 'NOT_STARTED' || current.saleState === 'ENDED'
+  const saleState = fixedState ? current.saleState : update.available > 0 ? 'ON_SALE' : 'SOLD_OUT'
+  const ticketTypes = [...event.ticketTypes]
+  ticketTypes[index] = { ...current, available: update.available, saleState }
+  return { ...event, ticketTypes }
+}

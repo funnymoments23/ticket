@@ -1,12 +1,15 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Result } from 'antd'
 import { Link, useNavigate, useParams } from 'react-router'
 import { eventKeys, getEvent } from '../api/events.js'
 import { createOrder, listOrders, orderKeys } from '../api/orders.js'
+import { subscribeAvailability } from '../api/socket.js'
 import { paths } from '../auth/access.js'
 import { useAuth } from '../auth/auth-context.js'
 import EventInfo from '../components/EventInfo.jsx'
 import PageSpin from '../components/PageSpin.jsx'
+import { applyAvailability } from '../events/sale.js'
 import { activeHold } from '../orders/order.js'
 
 export default function EventDetail() {
@@ -42,6 +45,19 @@ export default function EventDetail() {
       if (err.code === 'HOLD_EXISTS') queryClient.invalidateQueries({ queryKey: orderKeys.list })
     },
   })
+
+  // Sự kiện đã có dữ liệu mới mở kết nối tới phòng của nó. Sau mỗi lần kết nối lại,
+  // trang tải lại qua REST rồi mới vào phòng để không bỏ lỡ cập nhật số vé.
+  const hasEvent = Boolean(event)
+  useEffect(() => {
+    if (!hasEvent) return undefined
+    return subscribeAvailability(id, {
+      onConnected: () => queryClient.refetchQueries({ queryKey: eventKeys.detail(id), exact: true }),
+      onAvailability: (update) => {
+        queryClient.setQueryData(eventKeys.detail(id), (current) => applyAvailability(current, update))
+      },
+    })
+  }, [id, queryClient, hasEvent])
 
   if (isPending) return <PageSpin />
 

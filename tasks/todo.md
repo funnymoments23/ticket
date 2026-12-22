@@ -161,7 +161,7 @@ Máy chủ Socket.IO, phòng `event:{id}`, phát `availability` sau mỗi lần 
 - **Phụ thuộc:** T11, T14.
 - **File:** `server/src/modules/realtime/socket.js`, `server/src/modules/orders/order.service.js`, `server/tests/realtime.test.js`
 
-### - [ ] T20: Trang chi tiết cập nhật số vé trực tiếp — S
+### - [x] T20: Trang chi tiết cập nhật số vé trực tiếp — S
 Trang chi tiết tham gia phòng, cập nhật số còn lại, lấy lại số liệu qua REST khi kết nối lại.
 - **Đạt khi:** mở hai trình duyệt, bên này giữ vé thì bên kia thấy số đổi trong vòng 2 giây.
 - **Kiểm tra:** thủ công với hai trình duyệt.
