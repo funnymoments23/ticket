@@ -154,7 +154,7 @@ Nút thanh toán trên trang đơn; trang kết quả gọi lại `GET /orders/:
 - **Phụ thuộc:** T17.
 - **File:** `server/src/modules/tickets/stats.*`, `client/src/pages/organizer/EventDashboard.jsx`, `server/tests/stats.test.js`
 
-### - [ ] T19: Đẩy số vé còn lại qua WebSocket — M
+### - [x] T19: Đẩy số vé còn lại qua WebSocket — M
 Máy chủ Socket.IO, phòng `event:{id}`, phát `availability` sau mỗi lần `available` đổi (giữ, huỷ, hết hạn, thanh toán thất bại).
 - **Đạt khi:** client trong phòng nhận sự kiện sau khi một đơn được tạo, huỷ hoặc hết hạn; client ở phòng khác không nhận.
 - **Kiểm tra:** `cd server && npm test -- realtime`

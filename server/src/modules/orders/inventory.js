@@ -41,3 +41,15 @@ export async function resizeTicketType(tx, ticketTypeId, newQuantityTotal) {
        AND available + (${newQuantityTotal} - quantity_total) >= 0`;
   return updated === 1;
 }
+
+// Đọc số vé còn lại ngay trong transaction đã sửa, để phát cho client sau khi commit.
+export async function readAvailability(tx, ticketTypeIds) {
+  const ids = [...new Set(ticketTypeIds)];
+  if (ids.length === 0) return [];
+  const rows = await tx.ticketType.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, available: true },
+    orderBy: { id: 'asc' },
+  });
+  return rows.map(({ id, available }) => ({ ticketTypeId: id, available }));
+}

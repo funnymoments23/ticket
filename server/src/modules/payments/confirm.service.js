@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { config } from '../../config.js';
 import { prisma } from '../../db.js';
+import { readAvailability } from '../orders/inventory.js';
 import { closePendingOrder, retakeTickets } from '../orders/order.service.js';
+import { emitAvailability } from '../realtime/socket.js';
 import { verifySignature } from './vnpay.js';
 
 // Kết quả xác nhận một lần VNPay báo về. IPN và Return URL đổi kết quả này
@@ -74,7 +76,7 @@ export async function confirmVnpayPayment(params, { secret = config.vnpHashSecre
     const [{ status }] = await tx.$queryRaw`SELECT status::text AS status FROM orders WHERE id = ${order.id} FOR UPDATE`;
 
     if (providerTxnNo && (await tx.payment.findUnique({ where: { providerTxnNo } }))) {
-      return Outcome.ALREADY_CONFIRMED;
+      return { outcome: Outcome.ALREADY_CONFIRMED };
     }
 
     const recordPayment = (paymentStatus) =>
@@ -92,16 +94,17 @@ export async function confirmVnpayPayment(params, { secret = config.vnpHashSecre
 
     if (!succeeded) {
       // Đơn đã kết thúc (đã trả tiền, hết hạn, đã huỷ) thì báo thất bại không còn ý nghĩa gì.
-      if (!(await closePendingOrder(tx, order.id, 'CANCELLED'))) return Outcome.ALREADY_CONFIRMED;
+      const closed = await closePendingOrder(tx, order.id, 'CANCELLED');
+      if (!closed) return { outcome: Outcome.ALREADY_CONFIRMED };
       await recordPayment('FAILED');
-      return Outcome.FAILED;
+      return { outcome: Outcome.FAILED, availability: closed.availability };
     }
 
     if (status === 'PENDING') {
       await tx.order.update({ where: { id: order.id }, data: { status: 'PAID', paidAt: new Date() } });
       await recordPayment('SUCCESS');
       await issueTickets(tx, order);
-      return Outcome.PAID;
+      return { outcome: Outcome.PAID };
     }
 
     if (status === 'EXPIRED' || status === 'CANCELLED') {
@@ -111,19 +114,22 @@ export async function confirmVnpayPayment(params, { secret = config.vnpHashSecre
       if (await retakeTickets(tx, order)) {
         await tx.order.update({ where: { id: order.id }, data: { status: 'PAID', paidAt: new Date() } });
         await issueTickets(tx, order);
-        return Outcome.PAID;
+        const items = await tx.orderItem.findMany({ where: { orderId: order.id }, select: { ticketTypeId: true } });
+        const availability = await readAvailability(tx, items.map((item) => item.ticketTypeId));
+        return { outcome: Outcome.PAID, availability };
       }
       await tx.order.update({ where: { id: order.id }, data: { status: 'LATE_PAYMENT', paidAt: new Date() } });
-      return Outcome.LATE_PAYMENT;
+      return { outcome: Outcome.LATE_PAYMENT };
     }
 
     // PAID hoặc LATE_PAYMENT mà nhận thêm một giao dịch thành công khác: khách bị trừ tiền hai lần.
     log(`[payments] Đơn ${order.code} đã ${status} nhưng nhận thêm giao dịch VNPay ${providerTxnNo ?? '(không mã)'}, cần kiểm tra tay.`);
-    return Outcome.ALREADY_CONFIRMED;
+    return { outcome: Outcome.ALREADY_CONFIRMED };
   }, TX_OPTIONS);
 
-  if (outcome === Outcome.LATE_PAYMENT) {
+  emitAvailability(order.eventId, outcome.availability ?? []);
+  if (outcome.outcome === Outcome.LATE_PAYMENT) {
     log(`[payments] Đơn ${order.code} thanh toán sau khi hết hạn và không còn đủ vé: LATE_PAYMENT, cần xử lý tay.`);
   }
-  return { outcome, orderId: order.id };
+  return { outcome: outcome.outcome, orderId: order.id };
 }

@@ -1,7 +1,8 @@
 import { prisma } from '../../db.js';
 import { AppError } from '../../errors/app-error.js';
 import { escapeLike } from '../../like.js';
-import { initialAvailability, resizeTicketType } from '../orders/inventory.js';
+import { initialAvailability, readAvailability, resizeTicketType } from '../orders/inventory.js';
+import { emitAvailability } from '../realtime/socket.js';
 import { lockOwnEvent } from './event-lock.js';
 
 const MAX_TICKET_TYPES_PER_EVENT = 20;
@@ -94,8 +95,8 @@ async function lockOwnTicketType(tx, organizerId, ticketTypeId) {
   return { event, ticketType };
 }
 
-export function updateTicketType(organizerId, ticketTypeId, input) {
-  return prisma.$transaction(async (tx) => {
+export async function updateTicketType(organizerId, ticketTypeId, input) {
+  const result = await prisma.$transaction(async (tx) => {
     const { event, ticketType } = await lockOwnTicketType(tx, organizerId, ticketTypeId);
 
     // Chỉ tính những trường thật sự đổi giá trị, để form gửi lại nguyên giá trị cũ không bị từ chối.
@@ -128,8 +129,16 @@ export function updateTicketType(organizerId, ticketTypeId, input) {
       await tx.ticketType.update({ where: { id: ticketType.id }, data: rest });
     }
 
-    return toTicketType(await tx.ticketType.findUnique({ where: { id: ticketType.id } }));
+    const updated = await tx.ticketType.findUnique({ where: { id: ticketType.id } });
+    return {
+      eventId: ticketType.eventId,
+      ticketType: toTicketType(updated),
+      availability: quantityTotal === undefined ? [] : await readAvailability(tx, [ticketType.id]),
+    };
   });
+
+  if (result.availability.length > 0) emitAvailability(result.eventId, result.availability);
+  return result.ticketType;
 }
 
 export function deleteTicketType(organizerId, ticketTypeId) {

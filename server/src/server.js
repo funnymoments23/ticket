@@ -1,8 +1,12 @@
+import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { startExpireOrdersJob } from './jobs/expire-orders.js';
+import { attachRealtime, closeRealtime } from './modules/realtime/socket.js';
 
-const server = createApp().listen(config.port, () => {
+const server = createServer(createApp());
+attachRealtime(server);
+server.listen(config.port, () => {
   console.log(`API đang chạy ở cổng ${config.port}`);
 });
 const stopExpireOrdersJob = startExpireOrdersJob();
@@ -12,6 +16,7 @@ const stopExpireOrdersJob = startExpireOrdersJob();
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {
     await stopExpireOrdersJob();
-    server.close(() => process.exit(0));
+    await closeRealtime();
+    process.exit(0);
   });
 }

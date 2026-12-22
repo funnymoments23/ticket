@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { prisma } from '../../db.js';
 import { AppError } from '../../errors/app-error.js';
 import { saleState } from '../events/sale-window.js';
-import { returnTickets, takeTickets } from './inventory.js';
+import { emitAvailability } from '../realtime/socket.js';
+import { readAvailability, returnTickets, takeTickets } from './inventory.js';
 
 export const HOLD_MINUTES = 10;
 
@@ -46,17 +47,21 @@ function newOrderCode() {
 // Chuyển một đơn đang giữ chỗ sang trạng thái kết thúc (CANCELLED hoặc EXPIRED) và trả vé về kho.
 // Điều kiện status = 'PENDING' nằm ngay trong UPDATE: nếu huỷ, hết hạn và thanh toán cùng chạm
 // một đơn thì chỉ một bên đổi được trạng thái, nên vé chỉ được trả đúng một lần.
-// Trả false nếu đơn không còn PENDING.
+// Trả null nếu đơn không còn PENDING; nếu không, trả số vé còn lại để phát sau khi commit.
 export async function closePendingOrder(tx, orderId, status) {
   const { count } = await tx.order.updateMany({ where: { id: orderId, status: 'PENDING' }, data: { status } });
-  if (count === 0) return false;
+  if (count === 0) return null;
 
+  const order = await tx.order.findUnique({ where: { id: orderId }, select: { eventId: true } });
   // Cùng thứ tự id tăng dần như lúc giữ vé để các transaction không khoá chéo nhau.
   const items = await tx.orderItem.findMany({ where: { orderId }, orderBy: { ticketTypeId: 'asc' } });
   for (const item of items) {
     await returnTickets(tx, item);
   }
-  return true;
+  return {
+    eventId: order.eventId,
+    availability: await readAvailability(tx, items.map((item) => item.ticketTypeId)),
+  };
 }
 
 // Giữ lại vé cho một đơn đã trả vé về kho (EXPIRED hoặc CANCELLED) nhưng sau đó lại được
@@ -84,7 +89,8 @@ async function expireStaleHold(userId, eventId, now) {
     select: { id: true },
   });
   if (stale) {
-    await prisma.$transaction((tx) => closePendingOrder(tx, stale.id, 'EXPIRED'), TX_OPTIONS);
+    const closed = await prisma.$transaction((tx) => closePendingOrder(tx, stale.id, 'EXPIRED'), TX_OPTIONS);
+    if (closed) emitAvailability(closed.eventId, closed.availability);
   }
 }
 
@@ -101,7 +107,11 @@ export async function expireOverdueOrders(now = new Date(), { onError } = {}) {
   let expired = 0;
   for (const { id } of overdue) {
     try {
-      if (await prisma.$transaction((tx) => closePendingOrder(tx, id, 'EXPIRED'), TX_OPTIONS)) expired += 1;
+      const closed = await prisma.$transaction((tx) => closePendingOrder(tx, id, 'EXPIRED'), TX_OPTIONS);
+      if (closed) {
+        expired += 1;
+        emitAvailability(closed.eventId, closed.availability);
+      }
     } catch (err) {
       if (!onError) throw err;
       onError(err);
@@ -145,7 +155,7 @@ export async function createHold({ userId, eventId, items }) {
 
   await expireStaleHold(userId, eventId, now);
 
-  const orderId = await prisma.$transaction(async (tx) => {
+  const { orderId, availability } = await prisma.$transaction(async (tx) => {
     // Tạo đơn trước khi trừ vé. Chỉ mục unique một phần trên (user_id, event_id) WHERE status = 'PENDING'
     // chặn đơn giữ chỗ thứ hai; hai yêu cầu đồng thời của cùng một người thì yêu cầu sau chờ ở đây
     // cho tới khi yêu cầu trước commit, rồi không chèn được dòng nào.
@@ -175,9 +185,13 @@ export async function createHold({ userId, eventId, items }) {
         unitPrice: byId.get(ticketTypeId).price,
       })),
     });
-    return id;
+    return {
+      orderId: id,
+      availability: await readAvailability(tx, sorted.map((item) => item.ticketTypeId)),
+    };
   }, TX_OPTIONS);
 
+  emitAvailability(eventId, availability);
   return getOrder(userId, orderId);
 }
 
@@ -198,14 +212,17 @@ export async function getOrder(userId, orderId) {
 }
 
 export async function cancelOrder(userId, orderId) {
-  await prisma.$transaction(async (tx) => {
+  const closed = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({ where: { id: orderId, userId }, select: { id: true } });
     if (!order) throw notFound('đơn hàng');
 
-    if (!(await closePendingOrder(tx, order.id, 'CANCELLED'))) {
+    const done = await closePendingOrder(tx, order.id, 'CANCELLED');
+    if (!done) {
       throw new AppError(409, 'INVALID_STATE', 'Chỉ huỷ được đơn đang giữ chỗ và chưa thanh toán.');
     }
+    return done;
   }, TX_OPTIONS);
+  emitAvailability(closed.eventId, closed.availability);
 
   return getOrder(userId, orderId);
 }
