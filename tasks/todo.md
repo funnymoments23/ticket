@@ -168,14 +168,14 @@ Trang chi tiết tham gia phòng, cập nhật số còn lại, lấy lại số
 - **Phụ thuộc:** T19.
 - **File:** `client/src/api/socket.js`, `client/src/pages/EventDetail.jsx`
 
-### - [ ] T21: Kiểm thử phân quyền toàn bộ route — S
+### - [x] T21: Kiểm thử phân quyền toàn bộ route — S
 Một bộ kiểm thử đi qua mọi route của nhà tổ chức và admin với sai vai trò và sai chủ sở hữu.
 - **Đạt khi:** mọi route ở mục 7 của spec có ít nhất một ca sai vai trò trả `403` và một ca sai chủ sở hữu trả `403` hoặc `404`.
 - **Kiểm tra:** `cd server && npm test -- authorization`
 - **Phụ thuộc:** T18.
 - **File:** `server/tests/authorization.test.js`
 
-### - [ ] T22: Dữ liệu demo và kịch bản demo — S
+### - [x] T22: Dữ liệu demo và kịch bản demo — S
 Seed vài sự kiện ở nhiều trạng thái, các tài khoản mẫu, README hướng dẫn dựng, và một kịch bản demo viết thành từng bước.
 - **Đạt khi:** từ thư mục vừa clone, chạy ba lệnh là có đủ dữ liệu để demo; kịch bản gồm cả màn hai trình duyệt tranh vé cuối.
 - **Kiểm tra:** một thành viên khác làm theo kịch bản mà không cần hỏi.
