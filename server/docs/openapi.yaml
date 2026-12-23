@@ -1,0 +1,1824 @@
+openapi: 3.0.3
+info:
+  title: API Nền tảng đặt vé sự kiện — IT4409 Nhóm 13
+  version: 1.0.0
+  description: |
+    Đặc tả OpenAPI cho 30 API REST của máy chủ Express (mã API-01 đến API-30 trong
+    Bảng 4.3 của báo cáo). Kênh Socket.IO (phòng `event:{id}`, sự kiện `availability`)
+    không nằm trong phạm vi OpenAPI vì không phải HTTP request/response.
+
+    **Xác thực:** đăng ký hoặc đăng nhập sẽ đặt cookie `httpOnly` tên `token`
+    (JWT HS256, thời hạn 7 ngày). Trình duyệt tự gửi cookie này cho mọi API cùng origin;
+    không dùng header `Authorization`. Trong Swagger UI, hãy gọi `POST /auth/login`
+    trước rồi bấm **Try it out** để dùng phiên đã đăng nhập.
+
+    **Định dạng lỗi:** mọi lỗi (trừ API-25 và API-26 theo định dạng riêng của VNPay)
+    trả JSON `{ "error": { "code", "message", "details"? } }`, trong đó `details` là
+    mảng `{ field, message }` khi lỗi thuộc về dữ liệu đầu vào. Một số lỗi có thêm
+    trường phụ, ví dụ `checkedInAt` ở mã `ALREADY_CHECKED_IN`.
+
+    **Ngày giờ:** nhận chuỗi ISO 8601 có múi giờ (ví dụ `2026-12-24T19:00:00+07:00`);
+    trả về chuỗi ISO 8601 UTC do `res.json` của Express chuyển đối tượng `Date`.
+  license:
+    name: Đồ án học phần IT4409
+tags:
+  - name: Hệ thống
+  - name: Xác thực
+  - name: Sự kiện công khai
+  - name: Sự kiện của nhà tổ chức
+  - name: Hạng vé
+  - name: Kiểm duyệt
+  - name: Đơn hàng
+  - name: Thanh toán
+  - name: Vé
+  - name: Check-in
+  - name: Thống kê
+servers:
+  - url: /api
+    description: Cùng origin với máy chủ API (Vite/nginx chuyển `/api` sang Express)
+security: []
+paths:
+  /health:
+    get:
+      tags: [Hệ thống]
+      operationId: api01GetHealth
+      x-api-code: API-01
+      summary: Kiểm tra tình trạng dịch vụ
+      description: Dùng cho healthcheck của Docker Compose và Render.
+      responses:
+        '200':
+          description: Dịch vụ đang chạy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+
+  /auth/register:
+    post:
+      tags: [Xác thực]
+      operationId: api02Register
+      x-api-code: API-02
+      summary: Đăng ký tài khoản Người mua hoặc Nhà tổ chức
+      description: Tạo tài khoản và đặt ngay cookie phiên `token`. Không thể tự đăng ký vai trò ADMIN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Đăng ký thành công, đã đặt cookie `token`.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '409':
+          description: Email đã được đăng ký (`EMAIL_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: EMAIL_TAKEN
+                  message: Email này đã được đăng ký.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/login:
+    post:
+      tags: [Xác thực]
+      operationId: api03Login
+      x-api-code: API-03
+      summary: Đăng nhập
+      description: Kiểm tra email và mật khẩu, đặt cookie phiên `httpOnly` tên `token`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công, đã đặt cookie `token`.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Email hoặc mật khẩu không đúng (`INVALID_CREDENTIALS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Email hoặc mật khẩu không đúng.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/logout:
+    post:
+      tags: [Xác thực]
+      operationId: api04Logout
+      x-api-code: API-04
+      summary: Đăng xuất
+      description: Xoá cookie phiên; trả 204 kể cả khi phiên đã hết hạn hoặc chưa đăng nhập.
+      responses:
+        '204':
+          description: Đã xoá cookie phiên.
+          headers:
+            Set-Cookie:
+              description: Cookie `token` rỗng, hết hạn ngay.
+              schema:
+                type: string
+
+  /auth/me:
+    get:
+      tags: [Xác thực]
+      operationId: api05GetMe
+      x-api-code: API-05
+      summary: Thông tin người dùng đang đăng nhập
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Thông tin người dùng hiện tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events:
+    get:
+      tags: [Sự kiện công khai]
+      operationId: api06ListPublicEvents
+      x-api-code: API-06
+      summary: Danh sách sự kiện đã duyệt, chưa kết thúc
+      description: Tìm theo tên hoặc địa điểm (không phân biệt hoa thường) và lọc theo thời gian bắt đầu; sắp xếp theo thời gian bắt đầu tăng dần.
+      parameters:
+        - name: q
+          in: query
+          description: Từ khoá tìm trong tên sự kiện và địa điểm (tối đa 100 ký tự).
+          schema:
+            type: string
+            maxLength: 100
+        - name: from
+          in: query
+          description: Thời gian bắt đầu sớm nhất (ISO 8601 có múi giờ).
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Thời gian bắt đầu muộn nhất (ISO 8601 có múi giờ).
+          schema:
+            type: string
+            format: date-time
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 12
+      responses:
+        '200':
+          description: Một trang sự kiện công khai.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEventListResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /events/{id}:
+    get:
+      tags: [Sự kiện công khai]
+      operationId: api07GetPublicEvent
+      x-api-code: API-07
+      summary: Chi tiết sự kiện công khai
+      description: Sự kiện chưa duyệt được coi như không tồn tại (404). Trả kèm các hạng vé, giá, số còn lại và trạng thái bán hiện tại.
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Chi tiết sự kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEventDetailResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /organizer/events:
+    get:
+      tags: [Sự kiện của nhà tổ chức]
+      operationId: api08ListOwnEvents
+      x-api-code: API-08
+      summary: Danh sách sự kiện của nhà tổ chức
+      description: Mới tạo trước; không kèm danh sách hạng vé.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Danh sách sự kiện của chính nhà tổ chức đang đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Sự kiện của nhà tổ chức]
+      operationId: api09CreateEvent
+      x-api-code: API-09
+      summary: Tạo sự kiện nháp
+      description: Sự kiện mới luôn ở trạng thái DRAFT; trạng thái, chủ sở hữu và ảnh bìa do máy chủ quản lý.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: Đã tạo sự kiện nháp.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /organizer/events/{id}:
+    get:
+      tags: [Sự kiện của nhà tổ chức]
+      operationId: api10GetOwnEvent
+      x-api-code: API-10
+      summary: Chi tiết sự kiện của mình kèm hạng vé
+      description: Sự kiện của nhà tổ chức khác được coi như không tồn tại (404).
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Chi tiết sự kiện kèm hạng vé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Sự kiện của nhà tổ chức]
+      operationId: api11UpdateOwnEvent
+      x-api-code: API-11
+      summary: Sửa một phần thông tin sự kiện
+      description: >
+        Trường được sửa theo trạng thái: DRAFT và REJECTED sửa được tên, mô tả, địa điểm,
+        thời gian; PENDING_REVIEW khoá hoàn toàn; APPROVED chỉ sửa được mô tả.
+        Thời gian bắt đầu (nếu đổi) phải ở tương lai và thời gian kết thúc phải sau thời gian bắt đầu.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventRequest'
+      responses:
+        '200':
+          description: Sự kiện sau khi sửa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /organizer/events/{id}/banner:
+    post:
+      tags: [Sự kiện của nhà tổ chức]
+      operationId: api12UploadBanner
+      x-api-code: API-12
+      summary: Tải ảnh bìa lên
+      description: >
+        Gửi `multipart/form-data` với đúng một tệp ở trường `banner`, tối đa 2 MB,
+        định dạng JPG, PNG hoặc WebP (nhận diện bằng byte đầu tệp). Ảnh được lưu với tên
+        ngẫu nhiên và trả URL `/uploads/banners/...`. Sửa được ở trạng thái DRAFT, REJECTED, APPROVED.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [banner]
+              properties:
+                banner:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Sự kiện sau khi cập nhật ảnh bìa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /organizer/events/{id}/submit:
+    post:
+      tags: [Sự kiện của nhà tổ chức]
+      operationId: api13SubmitEvent
+      x-api-code: API-13
+      summary: Gửi sự kiện sang trạng thái chờ duyệt
+      description: Cần ít nhất một hạng vé và thời gian bắt đầu ở tương lai. Gửi lại được từ DRAFT hoặc REJECTED.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Sự kiện đang ở PENDING_REVIEW.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /organizer/events/{id}/ticket-types:
+    post:
+      tags: [Hạng vé]
+      operationId: api14CreateTicketType
+      x-api-code: API-14
+      summary: Thêm hạng vé vào sự kiện
+      description: Chỉ thêm được khi sự kiện ở DRAFT hoặc REJECTED; tối đa 20 hạng vé mỗi sự kiện, tên không trùng (không phân biệt hoa thường).
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketTypeRequest'
+      responses:
+        '201':
+          description: Hạng vé vừa tạo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /organizer/ticket-types/{id}:
+    patch:
+      tags: [Hạng vé]
+      operationId: api15UpdateTicketType
+      x-api-code: API-15
+      summary: Sửa hạng vé
+      description: >
+        DRAFT/REJECTED sửa được mọi trường; PENDING_REVIEW khoá hoàn toàn; APPROVED chỉ
+        được tăng `quantityTotal`. Không được giảm số lượng xuống dưới số vé đã bán hoặc đang giữ.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketTypeRequest'
+      responses:
+        '200':
+          description: Hạng vé sau khi sửa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Hạng vé]
+      operationId: api16DeleteTicketType
+      x-api-code: API-16
+      summary: Xoá hạng vé
+      description: Chỉ xoá được khi sự kiện ở DRAFT hoặc REJECTED.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Đã xoá hạng vé.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /admin/events:
+    get:
+      tags: [Kiểm duyệt]
+      operationId: api17ListEventsForReview
+      x-api-code: API-17
+      summary: Danh sách sự kiện theo trạng thái duyệt
+      description: Hàng chờ PENDING_REVIEW xếp theo thời điểm cập nhật tăng dần (gửi trước duyệt trước); APPROVED và REJECTED xếp theo thời điểm duyệt mới nhất.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING_REVIEW, APPROVED, REJECTED]
+            default: PENDING_REVIEW
+      responses:
+        '200':
+          description: Danh sách sự kiện kèm thông tin nhà tổ chức và hạng vé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewEventListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /admin/events/{id}/approve:
+    post:
+      tags: [Kiểm duyệt]
+      operationId: api18ApproveEvent
+      x-api-code: API-18
+      summary: Duyệt sự kiện đang chờ duyệt
+      description: Sự kiện đã qua thời gian bắt đầu không duyệt được (cần từ chối kèm lý do).
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Sự kiện đã được duyệt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewEventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /admin/events/{id}/reject:
+    post:
+      tags: [Kiểm duyệt]
+      operationId: api19RejectEvent
+      x-api-code: API-19
+      summary: Từ chối sự kiện kèm lý do
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectEventRequest'
+      responses:
+        '200':
+          description: Sự kiện đã bị từ chối kèm lý do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewEventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /orders:
+    post:
+      tags: [Đơn hàng]
+      operationId: api20CreateOrder
+      x-api-code: API-20
+      summary: Tạo đơn giữ chỗ tạm (10 phút)
+      description: >
+        Trừ vé nguyên tử trong một giao dịch; nếu bất kỳ hạng vé nào không đủ thì cả đơn
+        bị huỷ (tất cả hoặc không). Mỗi người chỉ có một đơn PENDING cho mỗi sự kiện; tối đa
+        10 vé mỗi đơn; mỗi hạng vé xuất hiện một lần. Sự kiện phải APPROVED và hạng vé đang
+        trong thời gian bán. Đơn hết hạn nhưng chưa được tác vụ nền dọn sẽ được dọn ngay trước khi giữ chỗ.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Đơn giữ chỗ đã được tạo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            HOLD_EXISTS — người mua đã có đơn PENDING cho sự kiện này;
+            SOLD_OUT — một hạng vé không còn đủ số lượng;
+            INVALID_STATE — hạng vé chưa mở bán hoặc đã ngừng bán.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    get:
+      tags: [Đơn hàng]
+      operationId: api21ListMyOrders
+      x-api-code: API-21
+      summary: Danh sách đơn của người mua
+      description: Đơn của chính người mua đang đăng nhập, mới nhất trước.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Danh sách đơn hàng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /orders/{id}:
+    get:
+      tags: [Đơn hàng]
+      operationId: api22GetMyOrder
+      x-api-code: API-22
+      summary: Chi tiết một đơn của chính mình
+      description: Đơn của người khác được coi như không tồn tại (404).
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Chi tiết đơn hàng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /orders/{id}/cancel:
+    post:
+      tags: [Đơn hàng]
+      operationId: api23CancelOrder
+      x-api-code: API-23
+      summary: Huỷ đơn đang giữ chỗ
+      description: Chỉ đơn PENDING mới huỷ được; vé được trả về kho đúng một lần.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Đơn đã chuyển sang CANCELLED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /orders/{id}/pay:
+    post:
+      tags: [Thanh toán]
+      operationId: api24CreatePaymentUrl
+      x-api-code: API-24
+      summary: Tạo liên kết thanh toán VNPay
+      description: Chỉ đơn PENDING và chưa quá `expiresAt` mới tạo được liên kết. Thiếu cấu hình VNPay trả 500 `INTERNAL_ERROR`.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: URL thanh toán VNPay sandbox đã ký.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentUrlResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '410':
+          description: Đơn đã hết thời gian giữ vé (`ORDER_EXPIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: ORDER_EXPIRED
+                  message: Đơn đã hết thời gian giữ vé. Hãy đặt đơn mới.
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /payments/vnpay/ipn:
+    get:
+      tags: [Thanh toán]
+      operationId: api25VnpayIpn
+      x-api-code: API-25
+      summary: Nhận thông báo kết quả thanh toán từ máy chủ VNPay (IPN)
+      description: >
+        Công khai nhưng bắt buộc chữ ký `vnp_SecureHash` (HMAC-SHA512) hợp lệ. Luôn trả HTTP 200
+        theo định dạng `{ RspCode, Message }` của VNPay, kể cả khi lỗi:
+        00 xác nhận thành công (PAID, FAILED hoặc LATE_PAYMENT); 02 đơn đã được xác nhận trước đó;
+        01 không tìm thấy đơn; 04 số tiền không khớp; 97 sai chữ ký; 99 yêu cầu không hợp lệ hoặc lỗi khác.
+        Gọi lặp an toàn, không tạo thêm vé hay bản ghi thanh toán.
+      parameters:
+        - name: vnp_TxnRef
+          in: query
+          description: Mã đơn hàng (Order.code).
+          schema:
+            type: string
+        - name: vnp_Amount
+          in: query
+          description: Số tiền nhân 100 (VND).
+          schema:
+            type: string
+        - name: vnp_ResponseCode
+          in: query
+          schema:
+            type: string
+        - name: vnp_TransactionStatus
+          in: query
+          schema:
+            type: string
+        - name: vnp_TransactionNo
+          in: query
+          description: Mã giao dịch phía VNPay (duy nhất).
+          schema:
+            type: string
+        - name: vnp_PayDate
+          in: query
+          schema:
+            type: string
+        - name: vnp_SecureHash
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: vnp_SecureHashType
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Câu trả lời theo định dạng VNPay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VnpayIpnResponse'
+
+  /payments/vnpay/return:
+    get:
+      tags: [Thanh toán]
+      operationId: api26VnpayReturn
+      x-api-code: API-26
+      summary: Nhận trình duyệt người mua từ VNPay (Return URL)
+      description: >
+        Xác nhận bằng cùng hàm với IPN rồi trả HTTP 303 về `${APP_URL}/don-hang/{id}?payment={outcome}`
+        (hoặc `/don-hang` nếu không xác định được đơn). Trang đích tự gọi lại API-22 để lấy trạng thái thật,
+        không tin tham số `payment` trên URL.
+      parameters:
+        - name: vnp_TxnRef
+          in: query
+          schema:
+            type: string
+        - name: vnp_Amount
+          in: query
+          schema:
+            type: string
+        - name: vnp_ResponseCode
+          in: query
+          schema:
+            type: string
+        - name: vnp_TransactionStatus
+          in: query
+          schema:
+            type: string
+        - name: vnp_SecureHash
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '303':
+          description: Chuyển hướng trình duyệt về trang đơn hàng của giao diện.
+          headers:
+            Location:
+              description: URL trang đơn hàng kèm tham số `payment` để hiển thị thông báo ban đầu.
+              schema:
+                type: string
+                format: uri
+
+  /tickets:
+    get:
+      tags: [Vé]
+      operationId: api27ListMyTickets
+      x-api-code: API-27
+      summary: Danh sách vé điện tử của người mua
+      description: Chỉ trả vé của chính người mua đang đăng nhập; trường `code` là nội dung mã QR.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Danh sách vé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /organizer/events/{id}/check-in:
+    post:
+      tags: [Check-in]
+      operationId: api28CheckIn
+      x-api-code: API-28
+      summary: Check-in một vé của sự kiện do mình tổ chức
+      description: >
+        Mã vé được chuẩn hoá chữ thường và bỏ khoảng trắng đầu cuối. Câu UPDATE nguyên tử điều kiện
+        `checked_in_at IS NULL` bảo đảm hai yêu cầu đồng thời chỉ một yêu cầu thành công. Lỗi:
+        TICKET_NOT_FOUND (404), TICKET_WRONG_EVENT (409), ALREADY_CHECKED_IN (409, kèm `checkedInAt` trong `error`).
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+      responses:
+        '200':
+          description: Vé đã được check-in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Không tìm thấy sự kiện của mình (`NOT_FOUND`) hoặc không tìm thấy vé (`TICKET_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: |
+            TICKET_WRONG_EVENT — vé thuộc sự kiện khác; ALREADY_CHECKED_IN — vé đã check-in trước đó
+            (kèm `checkedInAt`); INVALID_STATE — vé vừa thay đổi trạng thái.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: ALREADY_CHECKED_IN
+                  message: Vé đã được check-in trước đó.
+                  checkedInAt: '2026-12-23T09:30:00.000Z'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /organizer/events/{id}/stats:
+    get:
+      tags: [Thống kê]
+      operationId: api29GetEventStats
+      x-api-code: API-29
+      summary: Thống kê vé bán, doanh thu, số check-in theo hạng vé
+      description: Chỉ tính đơn PAID; doanh thu theo đơn giá đã ghi trên đơn hàng.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Thống kê sự kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /organizer/events/{id}/orders:
+    get:
+      tags: [Thống kê]
+      operationId: api30ListEventOrders
+      x-api-code: API-30
+      summary: Danh sách đơn của sự kiện kèm thông tin người mua
+      description: Mọi trạng thái đơn, mới nhất trước; chỉ nhà tổ chức sở hữu sự kiện xem được.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Danh sách đơn của sự kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerOrderListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: Cookie phiên `httpOnly` do API-02, API-03 đặt; JWT HS256, thời hạn 7 ngày.
+
+  headers:
+    SessionCookie:
+      description: Cookie `token` chứa JWT phiên, `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`.
+      schema:
+        type: string
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: Mã số nguyên dương (tối đa 9 chữ số); sai dạng trả 404 `NOT_FOUND`.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 999999999
+
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập, cookie thiếu, sai hoặc hết hạn (`UNAUTHENTICATED`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: UNAUTHENTICATED
+              message: Bạn cần đăng nhập để tiếp tục.
+    Forbidden:
+      description: Đã đăng nhập nhưng sai vai trò (`FORBIDDEN`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: FORBIDDEN
+              message: Bạn không có quyền thực hiện thao tác này.
+    NotFound:
+      description: Không tìm thấy tài nguyên hoặc tài nguyên thuộc người khác (`NOT_FOUND`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: NOT_FOUND
+              message: Không tìm thấy sự kiện.
+    ValidationError:
+      description: Dữ liệu đầu vào không hợp lệ (`VALIDATION_ERROR`), kèm `details` theo từng trường.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Dữ liệu không hợp lệ.
+              details:
+                - field: email
+                  message: Email không hợp lệ.
+    InvalidState:
+      description: Thao tác không hợp lệ với trạng thái hiện tại (`INVALID_STATE`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: INVALID_STATE
+              message: Sự kiện đang chờ duyệt nên chưa sửa được.
+    InternalError:
+      description: Lỗi không lường trước (`INTERNAL_ERROR`); chi tiết không được trả ra ngoài.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: Đã có lỗi xảy ra, vui lòng thử lại.
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Mã lỗi ổn định để giao diện xử lý (ví dụ VALIDATION_ERROR, HOLD_EXISTS, SOLD_OUT, ALREADY_CHECKED_IN).
+            message:
+              type: string
+              description: Thông báo tiếng Việt dành cho người dùng.
+            details:
+              type: array
+              description: Chi tiết lỗi theo từng trường khi dữ liệu đầu vào không hợp lệ.
+              items:
+                $ref: '#/components/schemas/FieldError'
+            checkedInAt:
+              type: string
+              format: date-time
+              nullable: true
+              description: Chỉ có ở lỗi ALREADY_CHECKED_IN — thời điểm vé đã được check-in.
+          additionalProperties: true
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+    User:
+      type: object
+      required: [id, email, fullName, role, organizationName]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [BUYER, ORGANIZER, ADMIN]
+        organizationName:
+          type: string
+          nullable: true
+
+    UserResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+
+    RegisterRequest:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          type: string
+          enum: [BUYER, ORGANIZER]
+        organizationName:
+          type: string
+          maxLength: 150
+          description: Bắt buộc khi `role` là ORGANIZER; bị bỏ qua với BUYER.
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+
+    SaleState:
+      type: string
+      enum: [NOT_STARTED, ON_SALE, SOLD_OUT, ENDED]
+      description: >
+        NOT_STARTED chưa tới `saleOpensAt`; ENDED đã tới `saleClosesAt` (muộn nhất là `endAt` của sự kiện);
+        SOLD_OUT hết vé; ON_SALE đang bán được.
+
+    PublicTicketType:
+      type: object
+      required: [id, name, price, available, saleOpensAt, saleClosesAt, saleState]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          type: integer
+          description: Giá vé (VND).
+        available:
+          type: integer
+          minimum: 0
+        saleOpensAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: null nghĩa là bán ngay từ khi sự kiện được duyệt.
+        saleClosesAt:
+          type: string
+          format: date-time
+        saleState:
+          $ref: '#/components/schemas/SaleState'
+
+    PublicEventSummary:
+      type: object
+      required: [id, title, venue, bannerUrl, startAt, endAt, organizerName]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        venue:
+          type: string
+        bannerUrl:
+          type: string
+          nullable: true
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        organizerName:
+          type: string
+          description: Tên tổ chức nếu có, ngược lại là họ tên người tạo.
+
+    PublicEventListItem:
+      allOf:
+        - $ref: '#/components/schemas/PublicEventSummary'
+        - type: object
+          required: [minPrice]
+          properties:
+            minPrice:
+              type: integer
+              nullable: true
+              description: Giá thấp nhất trong các hạng vé; null nếu sự kiện chưa có hạng vé.
+
+    PublicEventDetail:
+      allOf:
+        - $ref: '#/components/schemas/PublicEventSummary'
+        - type: object
+          required: [description, ticketTypes]
+          properties:
+            description:
+              type: string
+            ticketTypes:
+              type: array
+              items:
+                $ref: '#/components/schemas/PublicTicketType'
+
+    PublicEventListResponse:
+      type: object
+      required: [events, total, page, pageSize]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicEventListItem'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    PublicEventDetailResponse:
+      type: object
+      required: [event]
+      properties:
+        event:
+          $ref: '#/components/schemas/PublicEventDetail'
+
+    EventStatus:
+      type: string
+      enum: [DRAFT, PENDING_REVIEW, APPROVED, REJECTED]
+
+    TicketType:
+      type: object
+      required: [id, eventId, name, price, quantityTotal, available, saleStartAt, saleEndAt]
+      properties:
+        id:
+          type: integer
+        eventId:
+          type: integer
+        name:
+          type: string
+        price:
+          type: integer
+        quantityTotal:
+          type: integer
+        available:
+          type: integer
+          minimum: 0
+        saleStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        saleEndAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    TicketTypeResponse:
+      type: object
+      required: [ticketType]
+      properties:
+        ticketType:
+          $ref: '#/components/schemas/TicketType'
+
+    OrganizerEvent:
+      type: object
+      required: [id, title, description, venue, bannerUrl, startAt, endAt, status, rejectReason, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        venue:
+          type: string
+        bannerUrl:
+          type: string
+          nullable: true
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        rejectReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        ticketTypes:
+          type: array
+          description: Có khi xem chi tiết sự kiện; danh sách thì không trả trường này.
+          items:
+            $ref: '#/components/schemas/TicketType'
+
+    EventResponse:
+      type: object
+      required: [event]
+      properties:
+        event:
+          $ref: '#/components/schemas/OrganizerEvent'
+
+    EventListResponse:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizerEvent'
+
+    ReviewOrganizer:
+      type: object
+      required: [id, fullName, organizationName, email]
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        organizationName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+
+    ReviewEvent:
+      allOf:
+        - $ref: '#/components/schemas/OrganizerEvent'
+        - type: object
+          required: [reviewedAt, organizer]
+          properties:
+            reviewedAt:
+              type: string
+              format: date-time
+              nullable: true
+            organizer:
+              $ref: '#/components/schemas/ReviewOrganizer'
+
+    ReviewEventResponse:
+      type: object
+      required: [event]
+      properties:
+        event:
+          $ref: '#/components/schemas/ReviewEvent'
+
+    ReviewEventListResponse:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewEvent'
+
+    CreateEventRequest:
+      type: object
+      required: [title, description, venue, startAt, endAt]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+        startAt:
+          type: string
+          format: date-time
+          description: ISO 8601 có múi giờ; phải ở tương lai.
+        endAt:
+          type: string
+          format: date-time
+          description: ISO 8601 có múi giờ; phải sau `startAt`.
+
+    UpdateEventRequest:
+      type: object
+      description: Sửa một phần; trường không gửi giữ nguyên. Giới hạn trường theo trạng thái xem API-11.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+
+    CreateTicketTypeRequest:
+      type: object
+      required: [name, price, quantityTotal]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        price:
+          type: integer
+          minimum: 10000
+          maximum: 100000000
+          description: Số nguyên VND, tối thiểu 10.000, tối đa 100.000.000.
+        quantityTotal:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        saleStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        saleEndAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Nếu có cả hai thì phải sau `saleStartAt`.
+
+    UpdateTicketTypeRequest:
+      type: object
+      description: Sửa một phần; trường không gửi giữ nguyên.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        price:
+          type: integer
+          minimum: 10000
+          maximum: 100000000
+        quantityTotal:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        saleStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        saleEndAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    RejectEventRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+
+    OrderStatus:
+      type: string
+      enum: [PENDING, PAID, CANCELLED, EXPIRED, LATE_PAYMENT]
+
+    OrderEvent:
+      type: object
+      required: [id, title, venue, bannerUrl, startAt, endAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        venue:
+          type: string
+        bannerUrl:
+          type: string
+          nullable: true
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+
+    OrderItem:
+      type: object
+      required: [ticketTypeId, name, quantity, unitPrice]
+      properties:
+        ticketTypeId:
+          type: integer
+        name:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: integer
+          description: Đơn giá tại lúc tạo đơn (VND).
+
+    Order:
+      type: object
+      required: [id, code, status, totalAmount, expiresAt, paidAt, createdAt, event, items]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          description: Mã đơn gồm chữ và số, cũng là `vnp_TxnRef`.
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        totalAmount:
+          type: integer
+          description: Tổng tiền (VND).
+        expiresAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        event:
+          $ref: '#/components/schemas/OrderEvent'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+
+    OrderResponse:
+      type: object
+      required: [order]
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+
+    OrderListResponse:
+      type: object
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+
+    CreateOrderRequest:
+      type: object
+      required: [eventId, items]
+      properties:
+        eventId:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        items:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: Mỗi `ticketTypeId` xuất hiện một lần; tổng `quantity` của cả đơn tối đa 10.
+          items:
+            type: object
+            required: [ticketTypeId, quantity]
+            properties:
+              ticketTypeId:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 10
+
+    PaymentUrlResponse:
+      type: object
+      required: [paymentUrl]
+      properties:
+        paymentUrl:
+          type: string
+          format: uri
+          description: URL trang thanh toán VNPay sandbox đã ký (vnp_Version 2.1.0, HMAC-SHA512).
+
+    VnpayIpnResponse:
+      type: object
+      required: [RspCode, Message]
+      properties:
+        RspCode:
+          type: string
+          enum: ['00', '01', '02', '04', '97', '99']
+          description: 00 xác nhận thành công hoặc đã ghi nhận thất bại/trả muộn; 01 không thấy đơn; 02 đơn đã xác nhận; 04 sai số tiền; 97 sai chữ ký; 99 yêu cầu không hợp lệ hoặc lỗi không xác định.
+        Message:
+          type: string
+
+    BuyerTicket:
+      type: object
+      required: [id, code, checkedInAt, event, ticketType, order]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          description: Mã vé ngẫu nhiên 128 bit, nội dung mã QR.
+        checkedInAt:
+          type: string
+          format: date-time
+          nullable: true
+        event:
+          type: object
+          required: [id, title, venue, startAt, endAt]
+          properties:
+            id:
+              type: integer
+            title:
+              type: string
+            venue:
+              type: string
+            startAt:
+              type: string
+              format: date-time
+            endAt:
+              type: string
+              format: date-time
+        ticketType:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        order:
+          type: object
+          required: [id, code]
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+
+    TicketListResponse:
+      type: object
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuyerTicket'
+
+    CheckInRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Nội dung mã QR hoặc mã nhập tay; máy chủ tự cắt khoảng trắng và chuyển chữ thường.
+
+    CheckInResponse:
+      type: object
+      required: [ticket]
+      properties:
+        ticket:
+          type: object
+          required: [id, code, checkedInAt, ticketType]
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+            checkedInAt:
+              type: string
+              format: date-time
+            ticketType:
+              type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+
+    EventStats:
+      type: object
+      required: [eventId, totals, ticketTypes]
+      properties:
+        eventId:
+          type: integer
+        totals:
+          type: object
+          required: [sold, revenue, checkedIn]
+          properties:
+            sold:
+              type: integer
+            revenue:
+              type: integer
+              description: VND.
+            checkedIn:
+              type: integer
+        ticketTypes:
+          type: array
+          items:
+            type: object
+            required: [id, name, price, quantityTotal, sold, revenue, checkedIn]
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              price:
+                type: integer
+              quantityTotal:
+                type: integer
+              sold:
+                type: integer
+              revenue:
+                type: integer
+              checkedIn:
+                type: integer
+
+    StatsResponse:
+      type: object
+      required: [stats]
+      properties:
+        stats:
+          $ref: '#/components/schemas/EventStats'
+
+    OrganizerOrder:
+      type: object
+      required: [id, code, status, totalAmount, expiresAt, paidAt, createdAt, buyer, items]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        totalAmount:
+          type: integer
+        expiresAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        buyer:
+          type: object
+          required: [id, fullName, email]
+          properties:
+            id:
+              type: integer
+            fullName:
+              type: string
+            email:
+              type: string
+              format: email
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+
+    OrganizerOrderListResponse:
+      type: object
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizerOrder'

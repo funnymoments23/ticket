@@ -15,6 +15,12 @@ export const config = {
   // Thư mục lưu ảnh người dùng tải lên, được phục vụ công khai tại /uploads.
   uploadDir: path.resolve(process.env.UPLOAD_DIR ?? 'uploads'),
 
+  // Trang tài liệu API (/api/docs) mặc định chỉ bật ngoài production.
+  docsEnabled:
+    process.env.DOCS_ENABLED !== undefined
+      ? process.env.DOCS_ENABLED === 'true'
+      : process.env.NODE_ENV !== 'production',
+
   // Tài khoản admin do lệnh seed tạo. Giá trị mặc định chỉ dành cho máy cá nhân.
   adminEmail: process.env.ADMIN_EMAIL ?? 'admin@ticket.local',
   adminPassword: process.env.ADMIN_PASSWORD ?? 'admin123456',

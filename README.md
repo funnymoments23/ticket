@@ -106,6 +106,14 @@ npm run dev
 
 Mở **http://localhost:5173** (Vite chuyển `/api`, `/uploads`, `/socket.io` sang API ở cổng 3000).
 
+## Tài liệu API (OpenAPI + Swagger UI)
+
+Đặc tả OpenAPI cho đủ 30 API nằm ở [server/docs/openapi.yaml](server/docs/openapi.yaml). Khi chạy server ngoài production (ví dụ `cd server && npm run dev`), giao diện Swagger UI mở tại:
+
+- **http://localhost:3000/api/docs** — xem và thử gọi API; bản YAML máy đọc được ở `/api/docs/openapi.yaml`.
+- Muốn thử API cần đăng nhập, gọi `POST /api/auth/login` trong Swagger UI trước; trình duyệt tự gửi cookie phiên `token` cho các lần gọi sau.
+- Tài liệu **tắt mặc định trong production** (`NODE_ENV=production`, gồm bản Docker và Render). Muốn xem trong Docker Compose, đặt `DOCS_ENABLED=true` trong `.env` (hoặc thêm biến này cho dịch vụ `server`) rồi chạy lại `docker compose up -d server`; chỉ nên bật khi demo nội bộ.
+
 ## Kiểm thử và lint
 
 Cần cơ sở dữ liệu đang chạy (`docker compose up -d db`). Server tự tạo và dùng cơ sở dữ liệu riêng `ticket_test`, không đụng dữ liệu demo.
@@ -142,6 +150,7 @@ client/                 Ứng dụng React (Vite, Ant Design)
   src/components/       Thành phần dùng chung
   src/api/              Gọi REST API và Socket.IO
 server/                 API Express
+  docs/                 Đặc tả OpenAPI (openapi.yaml)
   prisma/               schema.prisma, migrations, seed.js
   src/modules/          identity, events, orders, payments, tickets, realtime
   src/middleware/       xác thực, phân quyền, xử lý lỗi

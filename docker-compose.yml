@@ -29,6 +29,7 @@ services:
       VNP_TMN_CODE: ${VNP_TMN_CODE:-}
       VNP_HASH_SECRET: ${VNP_HASH_SECRET:-}
       APP_URL: http://localhost:${WEB_PORT:-8080}
+      DOCS_ENABLED: ${DOCS_ENABLED:-false}
     volumes:
       - uploads:/app/uploads
     ports:

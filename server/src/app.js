@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import { config } from './config.js';
+import { mountApiDocs } from './docs.js';
 import { createErrorHandler, notFound } from './middleware/error.js';
 import { adminEventRouter } from './modules/events/admin-event.routes.js';
 import { organizerEventRouter } from './modules/events/organizer-event.routes.js';
@@ -36,6 +37,7 @@ export function createApp({ configure, logError } = {}) {
   api.get('/health', (req, res) => {
     res.json({ status: 'ok' });
   });
+  if (config.docsEnabled) mountApiDocs(api);
   api.use('/auth', identityRouter);
   api.use('/events', publicEventRouter);
   api.use('/organizer/events', organizerEventRouter);
