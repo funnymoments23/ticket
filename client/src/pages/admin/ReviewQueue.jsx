@@ -161,11 +161,11 @@ export default function ReviewQueue() {
         <Table
           rowKey="id"
           columns={columns}
-          dataSource={events}
+          dataSource={events ?? []}
           loading={isPending}
           pagination={false}
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <Empty description={emptyTexts[status]} /> }}
+          locale={{ emptyText: isPending ? 'Đang tải danh sách sự kiện...' : <Empty description={emptyTexts[status]} /> }}
         />
       )}
 

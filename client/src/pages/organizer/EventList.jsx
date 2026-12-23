@@ -79,12 +79,14 @@ export default function EventList() {
         <Table
           rowKey="id"
           columns={columns}
-          dataSource={events}
+          dataSource={events ?? []}
           loading={isPending}
           pagination={false}
           scroll={{ x: 'max-content' }}
           locale={{
-            emptyText: (
+            emptyText: isPending ? (
+              'Đang tải danh sách sự kiện...'
+            ) : (
               <Empty description="Bạn chưa có sự kiện nào. Tạo sự kiện đầu tiên để bắt đầu bán vé.">
                 {createButton}
               </Empty>

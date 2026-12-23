@@ -1,3 +1,64 @@
 body {
   margin: 0;
 }
+
+@media (max-width: 640px) {
+  .app-header {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    line-height: normal !important;
+    gap: 4px 12px !important;
+    padding: 8px 16px 0 !important;
+  }
+
+  .app-brand {
+    order: 1;
+  }
+
+  .app-account {
+    order: 2;
+    margin-left: auto;
+    min-width: 0;
+    max-width: calc(100% - 120px);
+  }
+
+  .app-account-button {
+    max-width: 100%;
+  }
+
+  .app-account-button .ant-space {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-account-button .ant-space-item:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-account-button .ant-space-item:last-child {
+    flex: none;
+  }
+
+  .app-nav {
+    order: 3;
+    flex: 1 1 100% !important;
+    line-height: 46px;
+  }
+
+  .app-content {
+    padding: 16px !important;
+  }
+
+  /* Ô chọn khoảng thời gian: thu khoảng cách quanh dấu → để đủ chỗ cho cả ngày giờ. */
+  .ant-picker-range .ant-picker-range-separator {
+    padding-inline: 2px !important;
+    width: auto !important;
+  }
+
+  .ant-picker-range .ant-picker-suffix {
+    margin-inline-start: 4px !important;
+  }
+}

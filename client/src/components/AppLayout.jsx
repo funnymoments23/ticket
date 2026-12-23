@@ -42,6 +42,7 @@ export default function AppLayout() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Layout.Header
+        className="app-header"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -51,40 +52,50 @@ export default function AppLayout() {
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Link to={paths.home} style={{ fontSize: 18, fontWeight: 600, color: token.colorText, whiteSpace: 'nowrap' }}>
+        <Link
+          to={paths.home}
+          className="app-brand"
+          style={{ fontSize: 18, fontWeight: 600, color: token.colorText, whiteSpace: 'nowrap' }}
+        >
           Vé Sự Kiện
         </Link>
 
         <Menu
+          className="app-nav"
           mode="horizontal"
           selectedKeys={activeKey ? [activeKey] : []}
           items={navItems.map((item) => ({ key: item.path, label: <Link to={item.path}>{item.label}</Link> }))}
           style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
         />
 
-        {isLoading ? null : user ? (
-          <Dropdown
-            trigger={['click']}
-            menu={{ items: [{ key: 'logout', label: 'Đăng xuất', onClick: handleLogout }] }}
-          >
-            <Button type="text">
-              <Space>
-                {user.fullName}
-                <Tag style={{ marginInlineEnd: 0 }}>{roleLabels[user.role]}</Tag>
-              </Space>
-            </Button>
-          </Dropdown>
-        ) : (
-          <Space>
-            <Button onClick={() => navigate(paths.login)}>Đăng nhập</Button>
-            <Button type="primary" onClick={() => navigate(paths.register)}>
-              Đăng ký
-            </Button>
-          </Space>
-        )}
+        <div className="app-account">
+          {isLoading ? null : user ? (
+            <Dropdown
+              trigger={['click']}
+              menu={{ items: [{ key: 'logout', label: 'Đăng xuất', onClick: handleLogout }] }}
+            >
+              <Button type="text" className="app-account-button">
+                <Space>
+                  {user.fullName}
+                  <Tag style={{ marginInlineEnd: 0 }}>{roleLabels[user.role]}</Tag>
+                </Space>
+              </Button>
+            </Dropdown>
+          ) : (
+            <Space>
+              <Button onClick={() => navigate(paths.login)}>Đăng nhập</Button>
+              <Button type="primary" onClick={() => navigate(paths.register)}>
+                Đăng ký
+              </Button>
+            </Space>
+          )}
+        </div>
       </Layout.Header>
 
-      <Layout.Content style={{ width: '100%', maxWidth: 1200, margin: '0 auto', padding: 24 }}>
+      <Layout.Content
+        className="app-content"
+        style={{ width: '100%', maxWidth: 1200, margin: '0 auto', padding: 24 }}
+      >
         <Outlet />
       </Layout.Content>
     </Layout>

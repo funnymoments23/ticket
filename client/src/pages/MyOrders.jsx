@@ -54,27 +54,31 @@ export default function MyOrders() {
           title="Không tải được danh sách đơn"
           description={error.message}
           action={<Button onClick={() => refetch()}>Thử lại</Button>}
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: error && orders.length > 0 ? 16 : 0 }}
         />
       )}
 
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={orders}
-        loading={isPending}
-        pagination={orders.length > 10 ? { pageSize: 10 } : false}
-        scroll={{ x: 'max-content' }}
-        locale={{
-          emptyText: (
-            <Empty description="Bạn chưa có đơn nào.">
-              <Button type="primary" onClick={() => navigate(paths.home)}>
-                Xem các sự kiện
-              </Button>
-            </Empty>
-          ),
-        }}
-      />
+      {!(error && orders.length === 0) && (
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={orders}
+          loading={isPending}
+          pagination={orders.length > 10 ? { pageSize: 10 } : false}
+          scroll={{ x: 'max-content' }}
+          locale={{
+            emptyText: isPending ? (
+              'Đang tải danh sách đơn...'
+            ) : (
+              <Empty description="Bạn chưa có đơn nào.">
+                <Button type="primary" onClick={() => navigate(paths.home)}>
+                  Xem các sự kiện
+                </Button>
+              </Empty>
+            ),
+          }}
+        />
+      )}
     </div>
   )
 }

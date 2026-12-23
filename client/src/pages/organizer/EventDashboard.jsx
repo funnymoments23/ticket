@@ -120,7 +120,7 @@ export function EventOrders({ orders, now, loading = false }) {
       loading={loading}
       pagination={orders.length > 10 ? { pageSize: 10 } : false}
       scroll={{ x: 'max-content' }}
-      locale={{ emptyText: <Empty description="Sự kiện chưa có đơn nào." /> }}
+      locale={{ emptyText: loading ? 'Đang tải danh sách đơn...' : <Empty description="Sự kiện chưa có đơn nào." /> }}
     />
   )
 }
@@ -173,9 +173,16 @@ export default function EventDashboard() {
         title={missing ? 'Không tìm thấy sự kiện' : 'Không tải được sự kiện'}
         subTitle={missing ? 'Sự kiện này không tồn tại hoặc không thuộc về bạn.' : eventQuery.error.message}
         extra={
-          <Button type="primary" onClick={() => navigate(paths.organizerEvents)}>
-            Về danh sách sự kiện
-          </Button>
+          <Flex gap="small">
+            {!missing && (
+              <Button type="primary" onClick={() => eventQuery.refetch()}>
+                Thử lại
+              </Button>
+            )}
+            <Button type={missing ? 'primary' : 'default'} onClick={() => navigate(paths.organizerEvents)}>
+              Về danh sách sự kiện
+            </Button>
+          </Flex>
         }
       />
     )

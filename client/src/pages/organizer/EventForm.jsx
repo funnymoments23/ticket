@@ -74,7 +74,7 @@ function EventForm({ id }) {
   // Có thay đổi chưa lưu: chặn gửi duyệt để admin không duyệt nhầm bản cũ.
   const [dirty, setDirty] = useState(false)
 
-  const { data: event, isPending, error: loadError } = useQuery({
+  const { data: event, isPending, error: loadError, refetch } = useQuery({
     queryKey: organizerEventKeys.detail(id),
     queryFn: () => getOrganizerEvent(id),
     enabled: !isNew,
@@ -141,15 +141,23 @@ function EventForm({ id }) {
   if (!isNew && isPending) return <PageSpin />
 
   if (loadError) {
+    const missing = loadError.status === 404
     return (
       <Result
-        status={loadError.status === 404 ? '404' : 'error'}
-        title={loadError.status === 404 ? 'Không tìm thấy sự kiện' : 'Không tải được sự kiện'}
-        subTitle={loadError.status === 404 ? 'Sự kiện này không tồn tại hoặc không thuộc về bạn.' : loadError.message}
+        status={missing ? '404' : 'error'}
+        title={missing ? 'Không tìm thấy sự kiện' : 'Không tải được sự kiện'}
+        subTitle={missing ? 'Sự kiện này không tồn tại hoặc không thuộc về bạn.' : loadError.message}
         extra={
-          <Button type="primary" onClick={() => navigate(paths.organizerEvents)}>
-            Về danh sách sự kiện
-          </Button>
+          <Space>
+            {!missing && (
+              <Button type="primary" onClick={() => refetch()}>
+                Thử lại
+              </Button>
+            )}
+            <Button type={missing ? 'primary' : 'default'} onClick={() => navigate(paths.organizerEvents)}>
+              Về danh sách sự kiện
+            </Button>
+          </Space>
         }
       />
     )

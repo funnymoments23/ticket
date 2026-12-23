@@ -133,7 +133,7 @@ export default function CheckIn() {
   const submittingRef = useRef(false)
   const mountedRef = useRef(true)
 
-  const { data: event, isPending, error } = useQuery({
+  const { data: event, isPending, error, refetch } = useQuery({
     queryKey: organizerEventKeys.detail(id),
     queryFn: () => getOrganizerEvent(id),
   })
@@ -306,9 +306,16 @@ export default function CheckIn() {
         title={missing ? 'Không tìm thấy sự kiện' : 'Không tải được sự kiện'}
         subTitle={missing ? 'Sự kiện này không tồn tại hoặc không thuộc về bạn.' : error.message}
         extra={
-          <Button type="primary" onClick={() => navigate(paths.organizerEvents)}>
-            Về danh sách sự kiện
-          </Button>
+          <Flex gap="small">
+            {!missing && (
+              <Button type="primary" onClick={() => refetch()}>
+                Thử lại
+              </Button>
+            )}
+            <Button type={missing ? 'primary' : 'default'} onClick={() => navigate(paths.organizerEvents)}>
+              Về danh sách sự kiện
+            </Button>
+          </Flex>
         }
       />
     )

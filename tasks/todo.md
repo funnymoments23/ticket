@@ -182,7 +182,7 @@ Seed vài sự kiện ở nhiều trạng thái, các tài khoản mẫu, README
 - **Phụ thuộc:** T20.
 - **File:** `server/prisma/seed.js`, `docs/demo-script.md`, `README.md`
 
-### - [ ] T23: Sửa lỗi và rà giao diện — M
+### - [x] T23: Sửa lỗi và rà giao diện — M
 Sửa các lỗi thành viên khác ghi lại khi chạy thử; rà thông báo lỗi, trạng thái đang tải và trạng thái trống trên mọi màn hình.
 - **Đạt khi:** không còn lỗi nào chặn kịch bản demo; mọi form báo lỗi bằng tiếng Việt dễ hiểu.
 - **Kiểm tra:** chạy lại kịch bản demo hai lần liên tiếp không lỗi.
@@ -197,7 +197,7 @@ Sửa các lỗi thành viên khác ghi lại khi chạy thử; rà thông báo 
 
 ## Song song, do các thành viên khác làm
 
-### - [ ] T24: Báo cáo và sơ đồ use case
+### - [x] T24: Báo cáo và sơ đồ use case
 Viết theo template của môn, có sơ đồ use case cho ba vai trò, sơ đồ cơ sở dữ liệu, mô tả luồng giữ vé và thanh toán, ảnh chụp màn hình. Mục "hướng phát triển" ghi các điểm ở mục 14 của spec. Không cần video demo.
 - **Đạt khi:** đủ các mục của template; sơ đồ use case khớp bảng vai trò ở mục 1 của spec.
 - **Kiểm tra:** người viết mã đọc phần kỹ thuật để xác nhận đúng với hệ thống thật.
